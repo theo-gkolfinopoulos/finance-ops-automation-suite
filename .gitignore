@@ -1,0 +1,11 @@
+# Secrets - never commit
+.env
+
+# Local data and backups
+local-files/
+backups/
+*.log
+
+# Windows system files
+Thumbs.db
+desktop.ini
