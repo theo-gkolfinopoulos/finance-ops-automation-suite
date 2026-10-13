@@ -1,0 +1,61 @@
+# Decisions Log
+
+> Why the project is built the way it is. Each entry records the decision, the alternatives considered and the reason. New decisions are appended; a changed decision gets a new entry that references the one it replaces.
+> BA documents: [docs/ba/](ba/)
+
+## Open questions
+
+IDs never change. A closed question stays in the table and points to the decision that closed it.
+
+| ID | Question | Options | Decide by | Status |
+|---|---|---|---|---|
+| OPEN-01 | LLM provider for PDF extraction | Claude Haiku via API, or Gemini free tier | Start of Week 2 | **Closed** → D-28 |
+| OPEN-02 | Public URL for approval buttons and Telegram webhooks | ngrok free static domain, or Cloudflare Tunnel | Week 4 | Open |
+
+## Scope and context
+
+| ID | Date | Decision | Alternatives considered | Rationale | Ref |
+|---|---|---|---|---|---|
+| D-01 | 2026-10-13 | Domain: finance operations (accounts payable) | RevOps, customer support automation | Builds on prior invoice and approval automation experience; the German B2B e-invoicing mandate gives a timely, concrete problem; fewer comparable portfolio projects | 01 |
+| D-02 | 2026-10-13 | Fictional company: Berlin climate-tech installer (Sonnenkiez GmbH) | Grocery delivery startup | Many German VAT edge cases (§13b, §19, intra-EU, mixed rates), high invoice values that make approvals and Skonto matter | 01 |
+| D-03 | 2026-10-13 | Synthetic data only | Anonymised real invoices | No personal or company data anywhere in the project | — |
+
+## Platform and setup
+
+| ID | Date | Decision | Alternatives considered | Rationale | Ref |
+|---|---|---|---|---|---|
+| D-04 | 2026-10-13 | n8n Community Edition, self-hosted in Docker | npm install, n8n Cloud | Reproducible, isolated, production-like; free and not time-limited | `docker-compose.yml` |
+| D-05 | 2026-10-13 | Pin the n8n image version | `latest` tag | Reproducible builds; upgrades are deliberate | `docker-compose.yml` |
+| D-06 | 2026-10-13 | Bind n8n to `127.0.0.1`, no firewall exceptions | Expose on the local network | Minimal attack surface; public webhooks later through a tunnel (OPEN-02) | `docker-compose.yml` |
+| D-07 | 2026-10-13 | Secrets in a git-ignored `.env`; `.env.example` committed | Credentials in compose file or workflows | No credential ever reaches GitHub | `.env.example` |
+| D-08 | 2026-10-13 | Do not use n8n's built-in AI Assistant | Use it for building | Paid feature and sends workflow data to a third party | — |
+| D-28 | 2026-10-13 | Gemini free tier for PDF extraction (closes OPEN-01) | Claude Haiku via the Anthropic API | Zero cost, as required by the project constraints: a Claude chat subscription does not include API access, which is billed separately. Native n8n node, no code. Free tiers may use inputs to improve the provider's products; acceptable only because all data is synthetic (D-03). Optional Gemini vs Claude comparison on the same test set in Week 7 | 05 US-INT-04 |
+
+## Process and solution design
+
+| ID | Date | Decision | Alternatives considered | Rationale | Ref |
+|---|---|---|---|---|---|
+| D-09 | 2026-10-13 | Parse XRechnung XML deterministically; use an LLM only for PDFs | LLM for all formats | Deterministic is cheaper, faster and exact for structured data | 04 |
+| D-10 | 2026-10-13 | v1 parses XRechnung in UBL syntax; CII is a *Should* | Both syntaxes in v1 | Halves the mapping effort; both are valid EN 16931 syntaxes | 05 |
+| D-11 | 2026-10-13 | ZUGFeRD treated as PDF in v1 | Extract the embedded XML | Extraction needs code; listed on the roadmap | 04 |
+| D-12 | 2026-10-13 | Credit notes and scans without text go to AP as exceptions in v1 | Process them automatically | Low volume, high risk of wrong handling; keeps v1 focused | 05 |
+| D-13 | 2026-10-13 | `LOW_CONFIDENCE` raised by deterministic signals (missing field, schema failure, arithmetic checks), not by a model self-score | Ask the LLM for a confidence score | Self-reported LLM confidence is poorly calibrated | 05 US-INT-04 |
+| D-14 | 2026-10-13 | Two duplicate levels: exact file → automatic `DUPLICATE`; same supplier + invoice number → `POSSIBLE_DUPLICATE` for a human | Block all matches automatically | Automatic blocking only when certain; a corrected invoice can legitimately reuse a number | 05 US-INT-02, US-VAL-03 |
+| D-15 | 2026-10-13 | New suppliers always go to AP once (`NEW_SUPPLIER`), after the VIES check | Let verified new suppliers flow straight through | No default cost centre yet, so no budget owner can be derived | 05 US-SUP-02 |
+| D-16 | 2026-10-13 | Changed IBAN on a known supplier is never updated automatically; release needs a written justification | Update master data from the invoice | Changed bank details are a common invoice-fraud pattern | 05 US-SUP-01 |
+| D-17 | 2026-10-13 | Approval thresholds use "≥ €10,000" and "≥ €50,000" | "Above" wording in the text of 04 | The to-be BPMN gateways and Mara's persona use "≥"; the BPMN is the source of truth for routing | 05 BR-11 |
+| D-18 | 2026-10-13 | Escalation notifies the Head of Finance but does not transfer approval authority | Reassign the approval | Keeps segregation of duties | 05 US-APR-03 |
+| D-19 | 2026-10-13 | Thresholds and approver addresses live in a configuration sheet | Hard-coded in workflows | Policy changes without editing workflows | 05 US-APR-01 |
+| D-20 | 2026-10-13 | Corrections only through a pre-filled n8n Form; every changed field logged | Edit the register sheet directly | Direct edits would be invisible to the workflow ("never silently change data") | 05 US-EXC-02 |
+| D-21 | 2026-10-13 | No re-validation after correction in v1 (known limitation) | Loop corrected invoices back to validation | Keeps the to-be BPMN unchanged; mitigated by the change log and mandatory justification; v2 roadmap item | 05 §7 |
+| D-22 | 2026-10-13 | Telegram assistant is read-only; numbers are calculated by the workflow, never by the LLM | Let the agent calculate | Financial figures must match the register exactly | 05 US-AST-02 |
+
+## Measurement and business case
+
+| ID | Date | Decision | Alternatives considered | Rationale | Ref |
+|---|---|---|---|---|---|
+| D-23 | 2026-10-13 | Straight-through target ≥ 60% | Higher target | Under-promise; correctly flagged exceptions are good outcomes, not failures | 04 |
+| D-24 | 2026-10-13 | Measure straight-through rate on a realistic invoice mix and exception detection on an edge-case set, separately | One combined test set | An edge-case-heavy set would understate straight-through; a realistic set would under-test the rules | 04 |
+| D-25 | 2026-10-13 | ROI uses a fully loaded cost of €45/h; labour saving framed as capacity; payback reported instead of ROI % | Salary only; headcount reduction; ROI % | More realistic; matches the goal of scaling without hiring; ROI % is misleading with a small build cost | 06 |
+| D-26 | 2026-10-13 | Build-vs-buy recommends the build as proof of value and a likely buy for the production AP core | Argue for building everything | Honest comparison: cost is similar, a vendor covers DATEV and audit-proof archiving | 07 |
+| D-27 | 2026-10-13 | Power Platform version documented as a mapping, not built | Build both | Shows transferability without doubling the build effort | 08 |
