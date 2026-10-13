@@ -198,7 +198,7 @@ Additional fields captured but not part of the accuracy KPI: VAT breakdown per r
 
 - **Given** a validated invoice, **then** the chain is set from the gross amount in EUR using the exact boundaries in BR-11, and the budget owner from the supplier's default cost centre.
 - **Given** a chain with more than one level, **then** levels run **sequentially**: level 2 is asked only after level 1 approves.
-- **Given** any approver rejects, **then** status becomes `REJECTED`, the chain stops and AP is informed.
+- **Given** any approver rejects, **then** status becomes `REJECTED`, the chain stops, and AP and the supplier are informed with the approver's reason.
 - Thresholds and approver emails are read from a configuration sheet, not hard-coded, so Mara can change policy without editing a workflow.
 
 #### US-APR-02 One-tap approval on the phone
