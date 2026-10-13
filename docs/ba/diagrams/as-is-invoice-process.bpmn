@@ -1,0 +1,622 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_AsIs" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.31.0">
+  <bpmn:collaboration id="Collab_AsIs">
+    <bpmn:participant id="P_Supplier" name="Supplier" />
+    <bpmn:participant id="P_Sonnenkiez" name="Sonnenkiez GmbH: Supplier Invoice Handling (As-Is)" processRef="Process_AsIs" />
+    <bpmn:messageFlow id="MF_Invoice" name="Invoice (PDF / XRechnung)" sourceRef="P_Supplier" targetRef="Start_Invoice" />
+    <bpmn:messageFlow id="MF_Correction" name="Correction request" sourceRef="T11_Correction" targetRef="P_Supplier" />
+    <bpmn:messageFlow id="MF_Rejection" name="Rejection" sourceRef="T_Reject" targetRef="P_Supplier" />
+    <bpmn:textAnnotation id="A1">
+      <bpmn:text>~600 invoices/month, every one handled manually</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A1" associationDirection="None" sourceRef="T1_File" targetRef="A1" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_AsIs" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_AP" name="AP Team (Sabine + AP Accountant)">
+        <bpmn:flowNodeRef>GW_FormatMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T3_Check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Correct</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T11_Correction</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Returned</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T4_Duplicate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_NewSupplier</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T5_Supplier</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_SupplierMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T6_Enter</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T7_Forward</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Remind</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Reminded</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Reject</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Rejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T10_Record</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T12_Payment</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Ready</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T2_Viewer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Format</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T1_File</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Start_Invoice</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_BO" name="Budget Owner">
+        <bpmn:flowNodeRef>T8_Review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_NoAnswer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Approved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_10k</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_ApprovalMerge</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_HF" name="Head of Finance">
+        <bpmn:flowNodeRef>T9_HoF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_50k</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_CE" name="CEO">
+        <bpmn:flowNodeRef>T_CEO</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:exclusiveGateway id="GW_FormatMerge" name="">
+      <bpmn:incoming>F4</bpmn:incoming>
+      <bpmn:incoming>F5</bpmn:incoming>
+      <bpmn:outgoing>F6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T3_Check" name="Check mandatory fields, totals and VAT">
+      <bpmn:incoming>F6</bpmn:incoming>
+      <bpmn:outgoing>F7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_Correct" name="Invoice correct?">
+      <bpmn:incoming>F7</bpmn:incoming>
+      <bpmn:outgoing>F8</bpmn:outgoing>
+      <bpmn:outgoing>F10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="T11_Correction" name="Request corrected invoice from supplier">
+      <bpmn:incoming>F8</bpmn:incoming>
+      <bpmn:outgoing>F9</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_Returned" name="Invoice returned">
+      <bpmn:incoming>F9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="T4_Duplicate" name="Search register for duplicate">
+      <bpmn:incoming>F10</bpmn:incoming>
+      <bpmn:outgoing>F11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_NewSupplier" name="New supplier?">
+      <bpmn:incoming>F11</bpmn:incoming>
+      <bpmn:outgoing>F12</bpmn:outgoing>
+      <bpmn:outgoing>F14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T5_Supplier" name="Create supplier record manually">
+      <bpmn:incoming>F12</bpmn:incoming>
+      <bpmn:outgoing>F13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_SupplierMerge" name="">
+      <bpmn:incoming>F13</bpmn:incoming>
+      <bpmn:incoming>F14</bpmn:incoming>
+      <bpmn:outgoing>F15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T6_Enter" name="Type invoice data into AP register">
+      <bpmn:incoming>F15</bpmn:incoming>
+      <bpmn:outgoing>F16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="T7_Forward" name="Forward invoice for approval (email / Slack)">
+      <bpmn:incoming>F16</bpmn:incoming>
+      <bpmn:outgoing>F17</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="T8_Review" name="Review and decide">
+      <bpmn:incoming>F17</bpmn:incoming>
+      <bpmn:outgoing>F20</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="Timer_NoAnswer" name="No answer after 2 days" cancelActivity="false" attachedToRef="T8_Review">
+      <bpmn:outgoing>F18</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_1">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="T_Remind" name="Remind approver manually">
+      <bpmn:incoming>F18</bpmn:incoming>
+      <bpmn:outgoing>F19</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_Reminded" name="Reminder sent">
+      <bpmn:incoming>F19</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="GW_Approved" name="Approved?">
+      <bpmn:incoming>F20</bpmn:incoming>
+      <bpmn:outgoing>F21</bpmn:outgoing>
+      <bpmn:outgoing>F23</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="T_Reject" name="Inform supplier of rejection">
+      <bpmn:incoming>F21</bpmn:incoming>
+      <bpmn:outgoing>F22</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_Rejected" name="Invoice rejected">
+      <bpmn:incoming>F22</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="GW_10k" name="Gross ≥ €10,000?">
+      <bpmn:incoming>F23</bpmn:incoming>
+      <bpmn:outgoing>F24</bpmn:outgoing>
+      <bpmn:outgoing>F25</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T9_HoF" name="Review and approve">
+      <bpmn:incoming>F24</bpmn:incoming>
+      <bpmn:outgoing>F26</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_50k" name="Gross ≥ €50,000?">
+      <bpmn:incoming>F26</bpmn:incoming>
+      <bpmn:outgoing>F27</bpmn:outgoing>
+      <bpmn:outgoing>F28</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_CEO" name="Review and approve">
+      <bpmn:incoming>F27</bpmn:incoming>
+      <bpmn:outgoing>F29</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_ApprovalMerge" name="">
+      <bpmn:incoming>F25</bpmn:incoming>
+      <bpmn:incoming>F28</bpmn:incoming>
+      <bpmn:incoming>F29</bpmn:incoming>
+      <bpmn:outgoing>F30</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T10_Record" name="Record approval in register">
+      <bpmn:incoming>F30</bpmn:incoming>
+      <bpmn:outgoing>F31</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T12_Payment" name="Add invoice to next payment run">
+      <bpmn:incoming>F31</bpmn:incoming>
+      <bpmn:outgoing>F32</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_Ready" name="Ready for payment">
+      <bpmn:incoming>F32</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="Start_Invoice" targetRef="T1_File" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T1_File" targetRef="GW_Format" />
+    <bpmn:sequenceFlow id="F3" name="XRechnung XML" sourceRef="GW_Format" targetRef="T2_Viewer" />
+    <bpmn:sequenceFlow id="F4" name="PDF" sourceRef="GW_Format" targetRef="GW_FormatMerge" />
+    <bpmn:sequenceFlow id="F5" sourceRef="T2_Viewer" targetRef="GW_FormatMerge" />
+    <bpmn:sequenceFlow id="F6" sourceRef="GW_FormatMerge" targetRef="T3_Check" />
+    <bpmn:sequenceFlow id="F7" sourceRef="T3_Check" targetRef="GW_Correct" />
+    <bpmn:sequenceFlow id="F8" name="No" sourceRef="GW_Correct" targetRef="T11_Correction" />
+    <bpmn:sequenceFlow id="F9" sourceRef="T11_Correction" targetRef="End_Returned" />
+    <bpmn:sequenceFlow id="F10" name="Yes" sourceRef="GW_Correct" targetRef="T4_Duplicate" />
+    <bpmn:sequenceFlow id="F11" sourceRef="T4_Duplicate" targetRef="GW_NewSupplier" />
+    <bpmn:sequenceFlow id="F12" name="Yes" sourceRef="GW_NewSupplier" targetRef="T5_Supplier" />
+    <bpmn:sequenceFlow id="F13" sourceRef="T5_Supplier" targetRef="GW_SupplierMerge" />
+    <bpmn:sequenceFlow id="F14" name="No" sourceRef="GW_NewSupplier" targetRef="GW_SupplierMerge" />
+    <bpmn:sequenceFlow id="F15" sourceRef="GW_SupplierMerge" targetRef="T6_Enter" />
+    <bpmn:sequenceFlow id="F16" sourceRef="T6_Enter" targetRef="T7_Forward" />
+    <bpmn:sequenceFlow id="F17" sourceRef="T7_Forward" targetRef="T8_Review" />
+    <bpmn:sequenceFlow id="F18" sourceRef="Timer_NoAnswer" targetRef="T_Remind" />
+    <bpmn:sequenceFlow id="F19" sourceRef="T_Remind" targetRef="End_Reminded" />
+    <bpmn:sequenceFlow id="F20" sourceRef="T8_Review" targetRef="GW_Approved" />
+    <bpmn:sequenceFlow id="F21" name="No" sourceRef="GW_Approved" targetRef="T_Reject" />
+    <bpmn:sequenceFlow id="F22" sourceRef="T_Reject" targetRef="End_Rejected" />
+    <bpmn:sequenceFlow id="F23" name="Yes" sourceRef="GW_Approved" targetRef="GW_10k" />
+    <bpmn:sequenceFlow id="F24" name="Yes" sourceRef="GW_10k" targetRef="T9_HoF" />
+    <bpmn:sequenceFlow id="F25" name="No" sourceRef="GW_10k" targetRef="GW_ApprovalMerge" />
+    <bpmn:sequenceFlow id="F26" sourceRef="T9_HoF" targetRef="GW_50k" />
+    <bpmn:sequenceFlow id="F27" name="Yes" sourceRef="GW_50k" targetRef="T_CEO" />
+    <bpmn:sequenceFlow id="F28" name="No" sourceRef="GW_50k" targetRef="GW_ApprovalMerge" />
+    <bpmn:sequenceFlow id="F29" sourceRef="T_CEO" targetRef="GW_ApprovalMerge" />
+    <bpmn:sequenceFlow id="F30" sourceRef="GW_ApprovalMerge" targetRef="T10_Record" />
+    <bpmn:sequenceFlow id="F31" sourceRef="T10_Record" targetRef="T12_Payment" />
+    <bpmn:sequenceFlow id="F32" sourceRef="T12_Payment" targetRef="End_Ready" />
+    <bpmn:userTask id="T2_Viewer" name="Open XRechnung XML in online viewer">
+      <bpmn:incoming>F3</bpmn:incoming>
+      <bpmn:outgoing>F5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_Format" name="Invoice format?">
+      <bpmn:incoming>F2</bpmn:incoming>
+      <bpmn:outgoing>F3</bpmn:outgoing>
+      <bpmn:outgoing>F4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T1_File" name="Download, rename and file invoice in Drive">
+      <bpmn:incoming>F1</bpmn:incoming>
+      <bpmn:outgoing>F2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:startEvent id="Start_Invoice" name="Invoice received by email">
+      <bpmn:outgoing>F1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_1" />
+    </bpmn:startEvent>
+    <bpmn:textAnnotation id="A2">
+      <bpmn:text>Errors often found late, by the tax advisor</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A2" associationDirection="None" sourceRef="T3_Check" targetRef="A2" />
+    <bpmn:textAnnotation id="A3">
+      <bpmn:text>Often skipped under time pressure</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A3" associationDirection="None" sourceRef="T4_Duplicate" targetRef="A3" />
+    <bpmn:textAnnotation id="A4">
+      <bpmn:text>Over-processing: XML data retyped by hand (≈3 min)</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A4" associationDirection="None" sourceRef="T6_Enter" targetRef="A4" />
+    <bpmn:textAnnotation id="A5">
+      <bpmn:text>Approvers in the field: 3–5 day wait, chased by hand</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A5" associationDirection="None" sourceRef="T7_Forward" targetRef="A5" />
+    <bpmn:textAnnotation id="A6">
+      <bpmn:text>VAT ID rarely verified; changed IBAN not flagged</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A6" associationDirection="None" sourceRef="T5_Supplier" targetRef="A6" />
+    <bpmn:textAnnotation id="A8">
+      <bpmn:text>Rejections by Head of Finance or CEO follow the same path as budget owner rejection (omitted for readability)</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Assoc_A7" associationDirection="None" sourceRef="End_Ready" targetRef="A7" />
+    <bpmn:textAnnotation id="A7">
+      <bpmn:text>≈17 min touch time per invoice; 6–10 working days cycle time; Skonto often lost on large invoices</bpmn:text>
+    </bpmn:textAnnotation>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_AsIs">
+      <bpmndi:BPMNShape id="P_Supplier_di" bpmnElement="P_Supplier" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="2760" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Sonnenkiez_di" bpmnElement="P_Sonnenkiez" isHorizontal="true">
+        <dc:Bounds x="160" y="160" width="2760" height="740" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_CE_di" bpmnElement="Lane_CE" isHorizontal="true">
+        <dc:Bounds x="190" y="760" width="2730" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_HF_di" bpmnElement="Lane_HF" isHorizontal="true">
+        <dc:Bounds x="190" y="620" width="2730" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_BO_di" bpmnElement="Lane_BO" isHorizontal="true">
+        <dc:Bounds x="190" y="460" width="2730" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_AP_di" bpmnElement="Lane_AP" isHorizontal="true">
+        <dc:Bounds x="190" y="160" width="2730" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_FormatMerge_di" bpmnElement="GW_FormatMerge" isMarkerVisible="true">
+        <dc:Bounds x="635" y="245" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T3_Check_di" bpmnElement="T3_Check">
+        <dc:Bounds x="720" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Correct_di" bpmnElement="GW_Correct" isMarkerVisible="true">
+        <dc:Bounds x="865" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="851" y="233" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T11_Correction_di" bpmnElement="T11_Correction">
+        <dc:Bounds x="840" y="350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Returned_di" bpmnElement="End_Returned">
+        <dc:Bounds x="982" y="372" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T4_Duplicate_di" bpmnElement="T4_Duplicate">
+        <dc:Bounds x="960" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_NewSupplier_di" bpmnElement="GW_NewSupplier" isMarkerVisible="true">
+        <dc:Bounds x="1105" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1095" y="233" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T5_Supplier_di" bpmnElement="T5_Supplier">
+        <dc:Bounds x="1190" y="350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_SupplierMerge_di" bpmnElement="GW_SupplierMerge" isMarkerVisible="true">
+        <dc:Bounds x="1325" y="245" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T6_Enter_di" bpmnElement="T6_Enter">
+        <dc:Bounds x="1410" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T7_Forward_di" bpmnElement="T7_Forward">
+        <dc:Bounds x="1540" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T8_Review_di" bpmnElement="T8_Review">
+        <dc:Bounds x="1670" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Remind_di" bpmnElement="T_Remind">
+        <dc:Bounds x="1670" y="350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Reminded_di" bpmnElement="End_Reminded">
+        <dc:Bounds x="1792" y="372" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Approved_di" bpmnElement="GW_Approved" isMarkerVisible="true">
+        <dc:Bounds x="1825" y="515" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Reject_di" bpmnElement="T_Reject">
+        <dc:Bounds x="1910" y="350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Rejected_di" bpmnElement="End_Rejected">
+        <dc:Bounds x="2052" y="372" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_10k_di" bpmnElement="GW_10k" isMarkerVisible="true">
+        <dc:Bounds x="1935" y="515" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1916" y="503" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T9_HoF_di" bpmnElement="T9_HoF">
+        <dc:Bounds x="2030" y="650" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_50k_di" bpmnElement="GW_50k" isMarkerVisible="true">
+        <dc:Bounds x="2175" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2156" y="653" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CEO_di" bpmnElement="T_CEO">
+        <dc:Bounds x="2270" y="790" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_ApprovalMerge_di" bpmnElement="GW_ApprovalMerge" isMarkerVisible="true">
+        <dc:Bounds x="2415" y="515" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T10_Record_di" bpmnElement="T10_Record">
+        <dc:Bounds x="2510" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T12_Payment_di" bpmnElement="T12_Payment">
+        <dc:Bounds x="2650" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Ready_di" bpmnElement="End_Ready">
+        <dc:Bounds x="2802" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2796" y="179" width="48" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T2_Viewer_di" bpmnElement="T2_Viewer">
+        <dc:Bounds x="530" y="350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Format_di" bpmnElement="GW_Format" isMarkerVisible="true">
+        <dc:Bounds x="455" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="442" y="221" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T1_File_di" bpmnElement="T1_File">
+        <dc:Bounds x="330" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Invoice_di" bpmnElement="Start_Invoice">
+        <dc:Bounds x="242" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="220" y="288" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A2_di" bpmnElement="A2">
+        <dc:Bounds x="705" y="168" width="150" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A3_di" bpmnElement="A3">
+        <dc:Bounds x="945" y="168" width="140" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A4_di" bpmnElement="A4">
+        <dc:Bounds x="1385" y="168" width="150" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A5_di" bpmnElement="A5">
+        <dc:Bounds x="1550" y="168" width="160" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A6_di" bpmnElement="A6">
+        <dc:Bounds x="1175" y="475" width="150" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A7_di" bpmnElement="A7">
+        <dc:Bounds x="2540" y="168" width="260" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A8_di" bpmnElement="A8">
+        <dc:Bounds x="2560" y="640" width="260" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_NoAnswer_di" bpmnElement="Timer_NoAnswer">
+        <dc:Bounds x="1722" y="482" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1756" y="486" width="87" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1">
+        <di:waypoint x="278" y="270" />
+        <di:waypoint x="330" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2">
+        <di:waypoint x="430" y="270" />
+        <di:waypoint x="455" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F3_di" bpmnElement="F3">
+        <di:waypoint x="480" y="295" />
+        <di:waypoint x="480" y="390" />
+        <di:waypoint x="530" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="488" y="323" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F4_di" bpmnElement="F4">
+        <di:waypoint x="505" y="270" />
+        <di:waypoint x="635" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="549" y="253" width="22" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F5_di" bpmnElement="F5">
+        <di:waypoint x="630" y="390" />
+        <di:waypoint x="660" y="390" />
+        <di:waypoint x="660" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F6_di" bpmnElement="F6">
+        <di:waypoint x="685" y="270" />
+        <di:waypoint x="720" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F7_di" bpmnElement="F7">
+        <di:waypoint x="820" y="270" />
+        <di:waypoint x="865" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F8_di" bpmnElement="F8">
+        <di:waypoint x="890" y="295" />
+        <di:waypoint x="890" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="892" y="313" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F9_di" bpmnElement="F9">
+        <di:waypoint x="940" y="390" />
+        <di:waypoint x="982" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10_di" bpmnElement="F10">
+        <di:waypoint x="915" y="270" />
+        <di:waypoint x="960" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="921" y="253" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F11_di" bpmnElement="F11">
+        <di:waypoint x="1060" y="270" />
+        <di:waypoint x="1105" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F12_di" bpmnElement="F12">
+        <di:waypoint x="1130" y="295" />
+        <di:waypoint x="1130" y="390" />
+        <di:waypoint x="1190" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1136" y="323" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F13_di" bpmnElement="F13">
+        <di:waypoint x="1290" y="390" />
+        <di:waypoint x="1350" y="390" />
+        <di:waypoint x="1350" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F14_di" bpmnElement="F14">
+        <di:waypoint x="1155" y="270" />
+        <di:waypoint x="1325" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1222" y="253" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F15_di" bpmnElement="F15">
+        <di:waypoint x="1375" y="270" />
+        <di:waypoint x="1410" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F16_di" bpmnElement="F16">
+        <di:waypoint x="1510" y="270" />
+        <di:waypoint x="1540" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F17_di" bpmnElement="F17">
+        <di:waypoint x="1590" y="310" />
+        <di:waypoint x="1590" y="540" />
+        <di:waypoint x="1670" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F18_di" bpmnElement="F18">
+        <di:waypoint x="1740" y="482" />
+        <di:waypoint x="1740" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F19_di" bpmnElement="F19">
+        <di:waypoint x="1770" y="390" />
+        <di:waypoint x="1792" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F20_di" bpmnElement="F20">
+        <di:waypoint x="1770" y="540" />
+        <di:waypoint x="1825" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F21_di" bpmnElement="F21">
+        <di:waypoint x="1850" y="515" />
+        <di:waypoint x="1850" y="390" />
+        <di:waypoint x="1910" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F22_di" bpmnElement="F22">
+        <di:waypoint x="2010" y="390" />
+        <di:waypoint x="2052" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F23_di" bpmnElement="F23">
+        <di:waypoint x="1875" y="540" />
+        <di:waypoint x="1935" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1891" y="523" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F24_di" bpmnElement="F24">
+        <di:waypoint x="1960" y="565" />
+        <di:waypoint x="1960" y="690" />
+        <di:waypoint x="2030" y="690" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1966" y="603" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F25_di" bpmnElement="F25">
+        <di:waypoint x="1985" y="540" />
+        <di:waypoint x="2415" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2182" y="523" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F26_di" bpmnElement="F26">
+        <di:waypoint x="2130" y="690" />
+        <di:waypoint x="2175" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F27_di" bpmnElement="F27">
+        <di:waypoint x="2200" y="715" />
+        <di:waypoint x="2200" y="830" />
+        <di:waypoint x="2270" y="830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F28_di" bpmnElement="F28">
+        <di:waypoint x="2225" y="690" />
+        <di:waypoint x="2440" y="690" />
+        <di:waypoint x="2440" y="565" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2312" y="673" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F29_di" bpmnElement="F29">
+        <di:waypoint x="2370" y="830" />
+        <di:waypoint x="2500" y="830" />
+        <di:waypoint x="2500" y="540" />
+        <di:waypoint x="2465" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F30_di" bpmnElement="F30">
+        <di:waypoint x="2440" y="515" />
+        <di:waypoint x="2440" y="270" />
+        <di:waypoint x="2510" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F31_di" bpmnElement="F31">
+        <di:waypoint x="2610" y="270" />
+        <di:waypoint x="2650" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F32_di" bpmnElement="F32">
+        <di:waypoint x="2750" y="270" />
+        <di:waypoint x="2802" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A2_di" bpmnElement="Assoc_A2">
+        <di:waypoint x="770" y="218" />
+        <di:waypoint x="770" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A3_di" bpmnElement="Assoc_A3">
+        <di:waypoint x="1010" y="218" />
+        <di:waypoint x="1010" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A4_di" bpmnElement="Assoc_A4">
+        <di:waypoint x="1460" y="218" />
+        <di:waypoint x="1460" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A5_di" bpmnElement="Assoc_A5">
+        <di:waypoint x="1590" y="218" />
+        <di:waypoint x="1590" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A6_di" bpmnElement="Assoc_A6">
+        <di:waypoint x="1240" y="475" />
+        <di:waypoint x="1240" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A7_di" bpmnElement="Assoc_A7">
+        <di:waypoint x="2820" y="218" />
+        <di:waypoint x="2820" y="252" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_A1_di" bpmnElement="Assoc_A1">
+        <di:waypoint x="380" y="230" />
+        <di:waypoint x="380" y="218" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Invoice_di" bpmnElement="MF_Invoice">
+        <di:waypoint x="260" y="100" />
+        <di:waypoint x="260" y="252" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="265" y="116" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Correction_di" bpmnElement="MF_Correction">
+        <di:waypoint x="850" y="350" />
+        <di:waypoint x="850" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="854" y="116" width="51" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Rejection_di" bpmnElement="MF_Rejection">
+        <di:waypoint x="1960" y="350" />
+        <di:waypoint x="1960" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1967" y="123" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="A1_di" bpmnElement="A1">
+        <dc:Bounds x="315" y="168" width="150" height="50" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
