@@ -11,6 +11,8 @@ IDs never change. A closed question stays in the table and points to the decisio
 |---|---|---|---|---|
 | OPEN-01 | LLM provider for PDF extraction | Claude Haiku via API, or Gemini free tier | Start of Week 2 | **Closed** → D-28 |
 | OPEN-02 | Public URL for approval buttons and Telegram webhooks | ngrok free static domain, or Cloudflare Tunnel | Week 4 | Open |
+| OPEN-03 | How synthetic VAT IDs are checked against VIES (the VIES test service only accepts fixed test numbers) | Map each test VAT ID to a VIES test number in `TEST` mode; or stub the VIES response from `ground_truth.csv` | Week 4 | Open |
+| OPEN-04 | Reason codes when a key field is legitimately absent or null: invoice number and VAT on small-amount invoices (BR-14), IBAN on non-EU invoices, invoice number genuinely missing (`MISSING_FIELD` vs `LOW_CONFIDENCE`) | Apply BR-14 and the currency rule before the null check, and raise only `MISSING_FIELD` for mandatory fields; or always raise both | Week 3 (validation build) | Open |
 
 ## Scope and context
 
@@ -70,3 +72,10 @@ IDs never change. A closed question stays in the table and points to the decisio
 | D-32 | 2026-10-15 | Unreadable files go `RECEIVED → EXCEPTION` with `UNSUPPORTED_FORMAT`, not `ERROR` | `ERROR`, as the 04 status table implies | `ERROR` is for technical failures a retry can fix; a corrupt file needs a person. Refines 04 without editing it | 09 §7 R-1 |
 | D-33 | 2026-10-15 | Re-run of the same email → silent skip; same file in a different email → own row with status `DUPLICATE` | Discard duplicate files without a row | Matches US-INT-02, and makes "duplicates caught" measurable in the evaluation | 09 §4, R-2 |
 | D-34 | 2026-10-15 | Credit note amounts stored negative | Store as shown and derive the sign from `document_type` | "How much do we owe?" becomes a plain sum in the assistant and dashboard | 09 §3, R-3 |
+
+## Test data
+
+| ID | Date | Decision | Alternatives considered | Rationale | Ref |
+|---|---|---|---|---|---|
+| D-35 | 2026-10-15 | Test invoices produced by a seeded generator script kept in the repo, with `ground_truth.csv` and `email_plan.csv`; 60 realistic-mix + 38 edge-case files | Hand-made invoices; one combined set | Reproducible from a seed and a base date; ground truth makes the Week 7 accuracy table measurable; two sets as in D-24. The script is test tooling, not part of the automation | `test-data/README.md` |
+| D-36 | 2026-10-15 | Invoices are sent to the plus address `+invoices`; the intake trigger listens only to it | Trigger on the whole inbox | Approval and exception emails land in the same demo inbox and must never be read as invoices | 09 §5.6 |

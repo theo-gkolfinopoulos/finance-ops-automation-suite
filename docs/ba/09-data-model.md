@@ -89,6 +89,7 @@ Because `invoice_id` comes from the file hash, a re-sent file maps to an existin
 | `supplier_id` | text | Link to `suppliers` |
 | `supplier_name` | text | As shown on the invoice |
 | `supplier_vat_id` | text | As shown on the invoice |
+| `supplier_tax_number` | text | German tax number (*Steuernummer*) as shown; used when there is no VAT ID, e.g. §19 small businesses (BR-01) |
 | `buyer_vat_id` | text | Sonnenkiez's VAT ID as shown on the invoice; required for intra-EU supply (BR-06) |
 | `invoice_number` | text | Supplier's invoice number |
 | `invoice_date` | date | |
@@ -117,6 +118,7 @@ Because `invoice_id` comes from the file hash, a re-sent file maps to an existin
 | `supplier_id` | text | §4 |
 | `supplier_name` | text | |
 | `vat_id` | text | |
+| `tax_number` | text | *Steuernummer*, for suppliers without a VAT ID |
 | `vat_id_status` | enum | `VALID`, `INVALID`, `NOT_CHECKED`, `SERVICE_UNAVAILABLE` |
 | `vat_id_checked_at` | timestamp | Last VIES check |
 | `vies_name` | text | Company name returned by VIES (US-SUP-02) |
@@ -174,9 +176,13 @@ A separate table (instead of level columns on `invoices`) lets one scheduled wor
 
 ### 5.6 `config` (key / value / description)
 
-Holds every threshold and address the workflows use, so nothing is hardcoded in a workflow: approval thresholds, reminder and escalation timing (including the Skonto priority rule), rounding tolerance, default payment term, small-amount invoice limit, watchdog interval, base currency, time zone, and the emails of Head of Finance, CEO, AP team and the technical alert recipient.
+Holds every threshold and address the workflows use, so nothing is hardcoded in a workflow: the invoice inbox address, VIES mode (`TEST` / `LIVE`), approval thresholds, reminder and escalation timing (including the Skonto priority rule), rounding tolerance, default payment term, small-amount invoice limit, watchdog interval, base currency, time zone, and the emails of Head of Finance, CEO, AP team and the technical alert recipient.
 
-In the demo, all people are simulated with Gmail plus addresses on one account (e.g. `finops.theo.demo+jonas@gmail.com`), so one inbox can play every role.
+In the demo, all people are simulated with Gmail plus addresses on one account (e.g. `finops.theo.demo+jonas@gmail.com`), so one inbox can play every role. Invoices are sent to `finops.theo.demo+invoices@gmail.com`; the intake trigger listens only to that address, so approval and exception emails landing in the same inbox are never mistaken for invoices.
+
+### 5.7 Field names in 05 vs this model
+
+The key fields in 05 §2 use logical names; the store uses `*_amount`. Mapping: `net_total` = `net_amount`, `vat_total` = `vat_amount`, `gross_total` = `gross_amount`. All other key fields have the same name.
 
 ## 6. Write ownership
 
