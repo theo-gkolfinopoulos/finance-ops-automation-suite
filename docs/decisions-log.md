@@ -30,6 +30,7 @@ IDs never change. A closed question stays in the table and points to the decisio
 | D-07 | 2026-10-13 | Secrets in a git-ignored `.env`; `.env.example` committed | Credentials in compose file or workflows | No credential ever reaches GitHub | `.env.example` |
 | D-08 | 2026-10-13 | Do not use n8n's built-in AI Assistant | Use it for building | Paid feature and sends workflow data to a third party | — |
 | D-28 | 2026-10-13 | Gemini free tier for PDF extraction (closes OPEN-01) | Claude Haiku via the Anthropic API | Zero cost, as required by the project constraints: a Claude chat subscription does not include API access, which is billed separately. Native n8n node, no code. Free tiers may use inputs to improve the provider's products; acceptable only because all data is synthetic (D-03). Optional Gemini vs Claude comparison on the same test set in Week 7 | 05 US-INT-04 |
+| D-29 | 2026-10-15 | Dedicated demo Google account (`finops.theo.demo@gmail.com`); all people simulated with Gmail plus addresses | Personal account; one account per persona | OAuth access to Gmail covers the whole inbox, so the automation must only ever see synthetic data; one inbox can play AP, approvers and suppliers | 09 §5.6 |
 
 ## Process and solution design
 
@@ -59,3 +60,13 @@ IDs never change. A closed question stays in the table and points to the decisio
 | D-25 | 2026-10-13 | ROI uses a fully loaded cost of €45/h; labour saving framed as capacity; payback reported instead of ROI % | Salary only; headcount reduction; ROI % | More realistic; matches the goal of scaling without hiring; ROI % is misleading with a small build cost | 06 |
 | D-26 | 2026-10-13 | Build-vs-buy recommends the build as proof of value and a likely buy for the production AP core | Argue for building everything | Honest comparison: cost is similar, a vendor covers DATEV and audit-proof archiving | 07 |
 | D-27 | 2026-10-13 | Power Platform version documented as a mapping, not built | Build both | Shows transferability without doubling the build effort | 08 |
+
+## Data model
+
+| ID | Date | Decision | Alternatives considered | Rationale | Ref |
+|---|---|---|---|---|---|
+| D-30 | 2026-10-15 | Google Sheets as data store, six tables, including separate `approvals` and `cost_centres` tables | Postgres or Airtable; approval-level columns on `invoices`; approver emails in workflows | Free, visible to reviewers, native n8n node, feeds Looker Studio. One row per approval request lets the reminder workflow find overdue requests with a single filter. Limits (no transactions, no locking) documented; production would use Postgres or Dataverse | 09 |
+| D-31 | 2026-10-15 | Deterministic IDs derived from the file hash; no counters | Sequential invoice numbers | A counter in Sheets breaks when two executions run at once; a hash-based ID makes retries update the same row (idempotency, NFR-01) | 09 §4 |
+| D-32 | 2026-10-15 | Unreadable files go `RECEIVED → EXCEPTION` with `UNSUPPORTED_FORMAT`, not `ERROR` | `ERROR`, as the 04 status table implies | `ERROR` is for technical failures a retry can fix; a corrupt file needs a person. Refines 04 without editing it | 09 §7 R-1 |
+| D-33 | 2026-10-15 | Re-run of the same email → silent skip; same file in a different email → own row with status `DUPLICATE` | Discard duplicate files without a row | Matches US-INT-02, and makes "duplicates caught" measurable in the evaluation | 09 §4, R-2 |
+| D-34 | 2026-10-15 | Credit note amounts stored negative | Store as shown and derive the sign from `document_type` | "How much do we owe?" becomes a plain sum in the assistant and dashboard | 09 §3, R-3 |
