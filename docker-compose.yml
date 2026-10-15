@@ -13,6 +13,7 @@ services:
       - N8N_DIAGNOSTICS_ENABLED=false
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./test-data:/home/node/.n8n-files/test-data:ro
 
 volumes:
   n8n_data:
