@@ -56,6 +56,7 @@ IDs never change. A closed question stays in the table and points to the decisio
 | D-20 | 2026-10-13 | Corrections only through a pre-filled n8n Form; every changed field logged | Edit the register sheet directly | Direct edits would be invisible to the workflow ("never silently change data") | 05 US-EXC-02 |
 | D-21 | 2026-10-13 | No re-validation after correction in v1 (known limitation) | Loop corrected invoices back to validation | Keeps the to-be BPMN unchanged; mitigated by the change log and mandatory justification; v2 roadmap item | 05 §7 |
 | D-22 | 2026-10-13 | Telegram assistant is read-only; numbers are calculated by the workflow, never by the LLM | Let the agent calculate | Financial figures must match the register exactly | 05 US-AST-02 |
+| D-42 | 2026-10-16 | Intake order: fingerprint → idempotency check → save to Drive only if the file is new | Save to Drive first, then fingerprint (order of to-be steps 1–2 and US-INT-01) | Saving first would upload a second copy to Drive on every re-run or duplicate; checking first keeps Drive and the register in step. Refines the step order only; 04 and US-INT-01 stay unchanged | 04 steps 1–2, 09 §4 |
 
 ## Measurement and business case
 
@@ -83,3 +84,4 @@ IDs never change. A closed question stays in the table and points to the decisio
 |---|---|---|---|---|---|
 | D-35 | 2026-10-15 | Test invoices produced by a seeded generator script kept in the repo, with `ground_truth.csv` and `email_plan.csv`; 60 realistic-mix + 38 edge-case files | Hand-made invoices; one combined set | Reproducible from a seed and a base date; ground truth makes the Week 7 accuracy table measurable; two sets as in D-24. The script is test tooling, not part of the automation | `test-data/README.md` |
 | D-36 | 2026-10-15 | Invoices are sent to the plus address `+invoices`; the intake trigger listens only to it | Trigger on the whole inbox | Approval and exception emails land in the same demo inbox and must never be read as invoices | 09 §5.6 |
+| D-41 | 2026-10-16 | Intake trigger filter `to:finops.theo.demo+invoices@gmail.com` | `deliveredto:` (stricter) | The demo account sends test invoices to itself, and self-sent emails carry no plus address in Delivered-To, so `deliveredto:` finds nothing. Safe because every system email goes to another plus address. With external suppliers in production, `deliveredto:` would be the stricter choice. Refines D-36 | 09 §5.6 |
