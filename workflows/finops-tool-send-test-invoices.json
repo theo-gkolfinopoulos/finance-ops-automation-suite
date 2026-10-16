@@ -1,0 +1,457 @@
+{
+  "name": "FinOps – Tool – Send test invoices",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        80
+      ],
+      "id": "a314b620-d501-459a-b1c5-c9f85414fb65",
+      "name": "Manual start"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "21fabe50-95a2-4ae9-a1a4-91e15fb64890",
+              "name": "test_set",
+              "value": "A",
+              "type": "string"
+            },
+            {
+              "id": "b81879f6-ec20-431b-8f06-2f96dbf696c2",
+              "name": "from_order",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "45f3a310-18ed-412a-afef-c9db3d8ba05b",
+              "name": "to_order",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        208,
+        80
+      ],
+      "id": "975535b3-5aec-4ace-8c95-c4203aeda404",
+      "name": "Set run settings"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/test-data/email_plan.csv",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        80
+      ],
+      "id": "66b60f70-a113-48d9-8ad2-bc36db4234db",
+      "name": "Read email plan"
+    },
+    {
+      "parameters": {
+        "options": {
+          "headerRow": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        80
+      ],
+      "id": "2656c465-1b87-4dad-a1a9-7966f7e7ccca",
+      "name": "Parse email plan CSV"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d789f944-7854-443a-921b-f5315cbcf5d6",
+              "leftValue": "={{ $json.set }}",
+              "rightValue": "={{ $('Set run settings').first().json.test_set }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "9d813c1d-b660-479d-adf1-c443760665a0",
+              "leftValue": "={{ Number($json.send_order) }}",
+              "rightValue": "={{ $('Set run settings').first().json.from_order }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "2456ab44-b550-4b61-85db-cf73d1aab062",
+              "leftValue": "={{ Number($json.send_order) }}",
+              "rightValue": "={{ $('Set run settings').first().json.to_order }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        80
+      ],
+      "id": "c31edd24-dfa4-4aeb-afa4-9932f87132d7",
+      "name": "Filter emails to send"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        80
+      ],
+      "id": "5ecd7fd7-bfda-4b5a-b89c-63fe9a736a62",
+      "name": "Loop over emails"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "92696674-3382-4872-96d8-a456293db388",
+              "name": "attachment_list",
+              "value": "={{ $json.attachments.split(';') }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1376,
+        96
+      ],
+      "id": "4c24434f-5f84-4f1a-93c3-a46a0b013be3",
+      "name": "Split attachment list"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "attachment_list",
+        "include": "allOtherFields",
+        "options": {
+          "destinationFieldName": "attachment_name"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        96
+      ],
+      "id": "9411701e-c684-4177-945b-9f24e3cf7adc",
+      "name": "One item per attachment"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ '/home/node/.n8n-files/test-data/' + ($json.set === 'A' ? 'set-a-realistic' : 'set-b-edge-cases') + '/' + $json.attachment_name.trim() }}",
+        "options": {
+          "dataPropertyName": "={{ 'file_' + $itemIndex }}"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1824,
+        96
+      ],
+      "id": "9025370d-8897-438b-a5fd-2d35bfbcce63",
+      "name": "Read attachment file"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "attachment_items",
+        "options": {
+          "includeBinaries": true
+        }
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        96
+      ],
+      "id": "412d532b-8691-4eb5-9b19-4b827795fa42",
+      "name": "Combine attachments"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Loop over emails').first().json.to }}",
+        "subject": "={{ $('Loop over emails').first().json.subject }}",
+        "emailType": "text",
+        "message": "Sehr geehrte Damen und Herren,  anbei erhalten Sie unsere Rechnung.  Mit freundlichen Grüßen",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "={{ Object.keys($binary).join(',') }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2256,
+        96
+      ],
+      "id": "3bf89704-15ff-4061-ac84-f966e5f41c37",
+      "name": "Send test email",
+      "webhookId": "a109a973-88c5-456b-9595-8653c739badf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2480,
+        96
+      ],
+      "id": "69ae945a-b699-42fd-b3b6-b1b8b6bddb7f",
+      "name": "Pause between emails",
+      "webhookId": "7991146b-8095-4abe-8651-f2218835b798"
+    },
+    {
+      "parameters": {
+        "content": "## Test sender: plays the suppliers\nSends the synthetic test invoices as real emails to the intake inbox (+invoices), following test-data/email_plan.csv.\nTest tooling only, not part of the automation.\n\n**Run settings:** test_set (A or B), from_order, to_order (send_order range).\nExample: B / 86 / 86 sends one email. Always check to_order before running.",
+        "height": 400,
+        "width": 416
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -160
+      ],
+      "id": "f9edcbb2-28ea-4700-90c0-a033d6d66145",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Select emails\nReads the email plan from the read-only test-data mount (D-39), one item per planned email (98), and keeps only the emails in the chosen set and send_order range.",
+        "height": 288,
+        "width": 608
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -48
+      ],
+      "id": "e14855e3-945a-49c1-bb19-6a3bdaf42f40",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Build and send each email\nOne email at a time (batch size 1) so attachments never mix.\nSplit the attachment list → one item per file → read each file into a unique binary field (file_0, file_1, …) → recombine into one item → send with all binaries attached.\n\nNote: the file node replaces the item's JSON, so to/subject are read from the loop node with $('Loop over emails').first().\n5 s pause keeps the arrival order and stays under the Gemini rate limit for the intake.",
+        "height": 304,
+        "width": 1600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -64
+      ],
+      "id": "5a5c566c-f910-428d-ad78-664f4c633233",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual start": {
+      "main": [
+        [
+          {
+            "node": "Set run settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set run settings": {
+      "main": [
+        [
+          {
+            "node": "Read email plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read email plan": {
+      "main": [
+        [
+          {
+            "node": "Parse email plan CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse email plan CSV": {
+      "main": [
+        [
+          {
+            "node": "Filter emails to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter emails to send": {
+      "main": [
+        [
+          {
+            "node": "Loop over emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over emails": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Split attachment list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split attachment list": {
+      "main": [
+        [
+          {
+            "node": "One item per attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per attachment": {
+      "main": [
+        [
+          {
+            "node": "Read attachment file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read attachment file": {
+      "main": [
+        [
+          {
+            "node": "Combine attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine attachments": {
+      "main": [
+        [
+          {
+            "node": "Send test email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send test email": {
+      "main": [
+        [
+          {
+            "node": "Pause between emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause between emails": {
+      "main": [
+        [
+          {
+            "node": "Loop over emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e0107929-fe42-4290-a093-c03874d771c3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+  },
+  "nodeGroups": [],
+  "id": "NeFX2VD1s0diXd5R",
+  "tags": []
+}
