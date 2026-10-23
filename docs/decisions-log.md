@@ -57,6 +57,7 @@ IDs never change. A closed question stays in the table and points to the decisio
 | D-21 | 2026-10-13 | No re-validation after correction in v1 (known limitation) | Loop corrected invoices back to validation | Keeps the to-be BPMN unchanged; mitigated by the change log and mandatory justification; v2 roadmap item | 05 §7 |
 | D-22 | 2026-10-13 | Telegram assistant is read-only; numbers are calculated by the workflow, never by the LLM | Let the agent calculate | Financial figures must match the register exactly | 05 US-AST-02 |
 | D-42 | 2026-10-16 | Intake order: fingerprint → idempotency check → save to Drive only if the file is new | Save to Drive first, then fingerprint (order of to-be steps 1–2 and US-INT-01) | Saving first would upload a second copy to Drive on every re-run or duplicate; checking first keeps Drive and the register in step. Refines the step order only; 04 and US-INT-01 stay unchanged | 04 steps 1–2, 09 §4 |
+| D-43 | 2026-10-23 | Drive layout `Invoices/YYYY-MM`, month folder found first and created only if missing; stored file named `<invoice_id>_<original name>` | One flat folder; create the month folder on every run; keep the original file name only | Drive allows duplicate folder names, so find-or-create avoids a new folder per run; the month comes from `received_at`, so a retry after midnight files into the right month; the `invoice_id` prefix links each file to its register row and avoids clashes between suppliers' file names | 05 US-INT-01, 09 §4 |
 
 ## Measurement and business case
 
@@ -77,6 +78,7 @@ IDs never change. A closed question stays in the table and points to the decisio
 | D-32 | 2026-10-15 | Unreadable files go `RECEIVED → EXCEPTION` with `UNSUPPORTED_FORMAT`, not `ERROR` | `ERROR`, as the 04 status table implies | `ERROR` is for technical failures a retry can fix; a corrupt file needs a person. Refines 04 without editing it | 09 §7 R-1 |
 | D-33 | 2026-10-15 | Re-run of the same email → silent skip; same file in a different email → own row with status `DUPLICATE` | Discard duplicate files without a row | Matches US-INT-02, and makes "duplicates caught" measurable in the evaluation | 09 §4, R-2 |
 | D-34 | 2026-10-15 | Credit note amounts stored negative | Store as shown and derive the sign from `document_type` | "How much do we owe?" becomes a plain sum in the assistant and dashboard | 09 §3, R-3 |
+| D-44 | 2026-10-23 | Writes to `invoices` are upserts (Append or update) keyed on `invoice_id`; `audit_log` stays plain append | Plain append everywhere | A retry or a failed idempotency check then updates the same row instead of creating a second one (defence in depth, shown when a lookup bug was caught by the re-run test); the audit log must keep every event, so it is never updated | 09 §4, §6, NFR-01 |
 
 ## Test data
 
