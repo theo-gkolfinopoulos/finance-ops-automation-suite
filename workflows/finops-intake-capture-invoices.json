@@ -1,0 +1,2399 @@
+{
+  "name": "FinOps – Intake – Capture invoices",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "to:finops.theo.demo+invoices@gmail.com",
+          "readStatus": "both"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        736
+      ],
+      "id": "4ab46d81-3755-4ff6-93c7-53f3b3c912a5",
+      "name": "New invoice email",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "81b02765-317c-4676-8473-430e81966dc1",
+              "name": "source_message_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2e4f5d61-9763-42de-85af-ef65c8d0b9d5",
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "d8e930f6-091c-4975-99cd-6ba43335fa21",
+              "name": "attachment_keys",
+              "value": "={{ Object.keys($binary ?? {}) }}",
+              "type": "array"
+            },
+            {
+              "id": "05a35679-17ac-4202-bb26-c97e168db239",
+              "name": "invoice_attachment_keys",
+              "value": "={{ Object.keys($binary || {}).filter(k => ['application/pdf','application/xml','text/xml'].includes($binary[k].mimeType) || /\\.(pdf|xml)$/i.test($binary[k].fileName || '')) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        736
+      ],
+      "id": "4f88c934-15f3-4d54-a4af-fbef193f199b",
+      "name": "List attachments"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "invoice_attachment_keys",
+        "include": "allOtherFields",
+        "options": {
+          "destinationFieldName": "  attachment_key",
+          "includeBinary": true
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        640
+      ],
+      "id": "cc59abd9-9806-4ae5-a4ca-8038500c88df",
+      "name": "One item per attachment"
+    },
+    {
+      "parameters": {
+        "binaryData": true,
+        "binaryPropertyName": "={{ $json.attachment_key }}",
+        "dataPropertyName": "file_hash"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        896,
+        640
+      ],
+      "id": "5b6151f3-005d-471f-af55-01f90229b1cf",
+      "name": "Fingerprint file"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4c313caa-7bcc-46f3-949e-84f771d94254",
+              "name": "invoice_id",
+              "value": "={{ 'INV-' + $json.file_hash.slice(0, 12) }}",
+              "type": "string"
+            },
+            {
+              "id": "3b77c440-40e4-418c-ab59-d7914d33c250",
+              "name": "file_name",
+              "value": "={{ $binary[$json.attachment_key].fileName }}",
+              "type": "string"
+            },
+            {
+              "id": "e046e9a7-1b48-4403-9269-3a7ba611eda1",
+              "name": "mime_type",
+              "value": "={{ $binary[$json.attachment_key].mimeType }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        640
+      ],
+      "id": "f6322d24-8f9b-4835-a651-01229de5449e",
+      "name": "Build file record"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        640
+      ],
+      "id": "a92d1b39-f320-4104-ac38-9e7fd109aac9",
+      "name": "Attach fingerprint to file"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        640
+      ],
+      "id": "3bbe8bf7-d2e7-4505-a714-343ee6beb243",
+      "name": "Loop over files"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "file_hash",
+              "lookupValue": "={{ $json.file_hash }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        128
+      ],
+      "id": "eacb6c1a-6422-48db-8467-9f396fe523c4",
+      "name": "Find same file in register",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "invoice_id",
+              "renameField": true,
+              "outputFieldName": "matched_invoice_ids"
+            },
+            {
+              "fieldToAggregate": "source_message_id",
+              "renameField": true,
+              "outputFieldName": "matched_message_ids"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        128
+      ],
+      "id": "39e39f54-f33d-43a1-942e-31fe3160680d",
+      "name": "Summarise matches"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2240,
+        208
+      ],
+      "id": "133d73bb-b193-41e1-a9e2-4bc1af0dc841",
+      "name": "Combine file with matches"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "46c31b92-cf62-44b8-ba09-5deb07f949ed",
+              "name": "idempotency_case",
+              "value": "={{ ($json.matched_message_ids ?? []).includes($json.source_message_id) ? 'RERUN' : (($json.matched_invoice_ids ?? []).filter(id => id).length > 0 ? 'DUPLICATE_FILE' : 'NEW') }}",
+              "type": "string"
+            },
+            {
+              "id": "9ff3e196-2426-47bb-8764-1c1c7c166303",
+              "name": "duplicate_of",
+              "value": "={{ ($json.matched_invoice_ids ?? []).filter(id => id && !id.includes('-D'))[0] ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2448,
+        208
+      ],
+      "id": "818e56e3-e49c-4649-a1f7-517e023f0f72",
+      "name": "Classify file"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.idempotency_case }}",
+                    "rightValue": "NEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "5e8d10b7-7c2f-43ce-bdab-6fb7e9a8ff7e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NEW"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9aaf7ed7-c3ee-4818-8b4d-a162ac594849",
+                    "leftValue": "={{ $json.idempotency_case }}",
+                    "rightValue": "RERUN",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "RERUN"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "43b9e8f0-a577-439c-a027-d49787ba99c0",
+                    "leftValue": "={{ $json.idempotency_case }}",
+                    "rightValue": "DUPLICATE_FILE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DUPLICATE_FILE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        192
+      ],
+      "id": "f269e128-9a45-4662-b793-12ef1abbd90a",
+      "name": "Route by idempotency case"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ DateTime.fromISO($json.received_at).toFormat('yyyy-MM') }}",
+        "limit": 1,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1DaEDyN2YxkGrLPaCoVx78R3_bE6rcqZ0",
+            "mode": "list",
+            "cachedResultName": "Invoices",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1DaEDyN2YxkGrLPaCoVx78R3_bE6rcqZ0"
+          },
+          "whatToSearch": "folders"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2912,
+        112
+      ],
+      "id": "479078b1-124f-48a8-9024-1d1f84f7a4d9",
+      "name": "Find month folder",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "MBVwFohGFGxVmRlC",
+          "name": "Google Drive – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dfeedbb6-d963-401d-b682-eae6766834d3",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3136,
+        112
+      ],
+      "id": "98c0d353-4e35-4184-8f7b-9f1f085a54cd",
+      "name": "Month folder exists?"
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ DateTime.fromISO($('Classify file').first().json.received_at).toFormat('yyyy-MM') }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1DaEDyN2YxkGrLPaCoVx78R3_bE6rcqZ0",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1DaEDyN2YxkGrLPaCoVx78R3_bE6rcqZ0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3360,
+        128
+      ],
+      "id": "ebc08ecc-7d05-46fd-8976-6796b70ac6e6",
+      "name": "Create month folder",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "MBVwFohGFGxVmRlC",
+          "name": "Google Drive – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1bcb1016-9bc3-4c3e-a204-74769d6ce5b3",
+              "name": "month_folder_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3584,
+        16
+      ],
+      "id": "523ca53b-9234-4af6-bc0f-fe9a579f5b96",
+      "name": "Keep month folder ID"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3808,
+        -48
+      ],
+      "id": "29d22a1d-89ff-46ab-965c-a72448353190",
+      "name": "Attach month folder"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "={{ $json.attachment_key }}",
+        "name": "={{ $json.invoice_id }}_{{ $json.file_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.month_folder_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4032,
+        -48
+      ],
+      "id": "ce941f4f-6cd2-4081-9afc-6e8ef2c132fd",
+      "name": "Save file to Drive",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "MBVwFohGFGxVmRlC",
+          "name": "Google Drive – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Attach month folder').first().json.invoice_id }}",
+            "status": "RECEIVED",
+            "received_at": "={{ $('Attach month folder').first().json.received_at }}",
+            "last_updated_at": "={{ $now.toISO() }}",
+            "updated_by": "=system:{{ $workflow.name }}",
+            "source_message_id": "={{ $('Attach month folder').first().json.source_message_id }}",
+            "file_name": "={{ $('Attach month folder').first().json.file_name }}",
+            "file_hash": "={{ $('Attach month folder').first().json.file_hash }}",
+            "drive_file_url": "={{ $json.webViewLink }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_codes",
+              "displayName": "reason_codes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_details",
+              "displayName": "reason_details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated_at",
+              "displayName": "last_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_message_id",
+              "displayName": "source_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_hash",
+              "displayName": "file_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_file_url",
+              "displayName": "drive_file_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "format",
+              "displayName": "format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extraction_method",
+              "displayName": "extraction_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_model",
+              "displayName": "llm_model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_tokens",
+              "displayName": "llm_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_of",
+              "displayName": "duplicate_of",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_type",
+              "displayName": "document_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_vat_id",
+              "displayName": "supplier_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_tax_number",
+              "displayName": "supplier_tax_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "buyer_vat_id",
+              "displayName": "buyer_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date_assumed",
+              "displayName": "due_date_assumed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_amount",
+              "displayName": "vat_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gross_amount",
+              "displayName": "gross_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_breakdown",
+              "displayName": "vat_breakdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_treatment",
+              "displayName": "vat_treatment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_note",
+              "displayName": "vat_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "iban",
+              "displayName": "iban",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_rate",
+              "displayName": "skonto_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_deadline",
+              "displayName": "skonto_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_amount",
+              "displayName": "skonto_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_lost_on_receipt",
+              "displayName": "skonto_lost_on_receipt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_centre",
+              "displayName": "cost_centre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_approval_levels",
+              "displayName": "required_approval_levels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_approval_level",
+              "displayName": "current_approval_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4256,
+        -48
+      ],
+      "id": "2c2baa7d-4653-42f7-8f62-d762d048027d",
+      "name": "Register invoice",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        -48
+      ],
+      "id": "ca3ba31c-6b01-4f1f-88c6-12e47cc2e90b",
+      "name": "Generate log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Attach month folder').first().json.invoice_id }}",
+            "event": "FILE_RECEIVED",
+            "to_status": "RECEIVED",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "=File {{ $('Attach month folder').first().json.file_name }} saved to Drive folder {{ DateTime.fromISO($('Attach month folder').first().json.received_at).toFormat('yyyy-MM') }} and registered"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4704,
+        112
+      ],
+      "id": "1d587360-339a-45a9-9f2f-96f5c35d28d0",
+      "name": "Log file received",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2928,
+        400
+      ],
+      "id": "2ad789bb-505f-417e-8347-e7cf9498f152",
+      "name": "Generate rerun log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $json.invoice_id }}",
+            "event": "RERUN_SKIPPED",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "=File {{ $json.file_name }} from message {{ $json.source_message_id }} was already processed; skipped"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3136,
+        400
+      ],
+      "id": "12f13926-f09a-4a07-af11-9c5e9899ac05",
+      "name": "Log rerun skipped",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "14640f16-5fb3-476c-9af1-ecf6428e0f32",
+              "name": "duplicate_invoice_id",
+              "value": "={{ $json.invoice_id }}-D{{ $json.source_message_id.slice(0, 6) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2928,
+        704
+      ],
+      "id": "13278da9-a1b7-43f3-896e-30c997ac0ffd",
+      "name": "Build duplicate record"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $json.duplicate_invoice_id }}",
+            "status": "DUPLICATE",
+            "duplicate_of": "={{ $json.duplicate_of }}",
+            "received_at": "={{ $json.received_at }}",
+            "last_updated_at": "={{ $now.toISO() }}",
+            "updated_by": "=system:{{ $workflow.name }}",
+            "source_message_id": "={{ $json.source_message_id }}",
+            "file_name": "={{ $json.file_name }}",
+            "file_hash": "={{ $json.file_hash }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_codes",
+              "displayName": "reason_codes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_details",
+              "displayName": "reason_details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated_at",
+              "displayName": "last_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_message_id",
+              "displayName": "source_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_hash",
+              "displayName": "file_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_file_url",
+              "displayName": "drive_file_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "format",
+              "displayName": "format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extraction_method",
+              "displayName": "extraction_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_model",
+              "displayName": "llm_model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_tokens",
+              "displayName": "llm_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_of",
+              "displayName": "duplicate_of",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_type",
+              "displayName": "document_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_vat_id",
+              "displayName": "supplier_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_tax_number",
+              "displayName": "supplier_tax_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "buyer_vat_id",
+              "displayName": "buyer_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date_assumed",
+              "displayName": "due_date_assumed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_amount",
+              "displayName": "vat_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gross_amount",
+              "displayName": "gross_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_breakdown",
+              "displayName": "vat_breakdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_treatment",
+              "displayName": "vat_treatment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_note",
+              "displayName": "vat_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "iban",
+              "displayName": "iban",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_rate",
+              "displayName": "skonto_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_deadline",
+              "displayName": "skonto_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_amount",
+              "displayName": "skonto_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_lost_on_receipt",
+              "displayName": "skonto_lost_on_receipt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_centre",
+              "displayName": "cost_centre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_approval_levels",
+              "displayName": "required_approval_levels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_approval_level",
+              "displayName": "current_approval_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3136,
+        704
+      ],
+      "id": "55bf6960-6648-4b0f-a87f-aecfc4762e41",
+      "name": "Register duplicate",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        704
+      ],
+      "id": "e67e64e2-e3d5-487f-b3e5-e685a673f77f",
+      "name": "Generate duplicate log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Build duplicate record').first().json.duplicate_invoice_id }}",
+            "event": "FILE_RECEIVED",
+            "to_status": "DUPLICATE",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "=Same file already received as {{ $('Build duplicate record').first().json.duplicate_of }} in another email; not saved to Drive, not processed further"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3584,
+        704
+      ],
+      "id": "c0fd48d4-ac30-40ce-ae0f-eb9969fe52c2",
+      "name": "Log duplicate received",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ed6b8bdb-8d18-40a4-8749-4a7996951161",
+              "leftValue": "={{ $json.invoice_attachment_keys }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        736
+      ],
+      "id": "ce8b73f0-5de7-48c4-b6d6-1bb4ca66efd6",
+      "name": "Has invoice attachments?"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.source_message_id }}",
+        "labelIds": [
+          "Label_2919479216273247117"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        1056
+      ],
+      "id": "d7087c0e-054e-4e10-9a05-a53613910adc",
+      "name": "Label as no-invoice",
+      "webhookId": "3fb030c7-f8a5-401a-95e1-d01886f49bb4",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Trigger & attachments\nListens only to `+invoices` (D-36, D-41). Keeps only PDF and XML attachments (MIME type, file extension as fallback), so signature logos never become invoices. One item per attachment (US-INT-01).",
+        "height": 336,
+        "width": 864
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        560
+      ],
+      "id": "e8ede857-3dce-4835-86b0-53329f58d819",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## No invoice attached\nEmail has no PDF or XML → Gmail label `no-invoice` for AP to review. No register row, no Drive upload, no audit entry (D-45). Re-labelling is harmless on re-run.",
+        "height": 240,
+        "width": 704,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        976
+      ],
+      "id": "aed28a03-e7ad-4c22-8048-2d2bbaf92f78",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Fingerprint & ID\nSHA-256 of the file → deterministic `invoice_id` = INV- + 12 hex (D-31). Files processed one at a time (batch 1) so lookups and writes never overlap.",
+        "height": 272,
+        "width": 800
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        528
+      ],
+      "id": "04f459c6-fa7e-48b6-844a-3cbe61d785f4",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Idempotency check\nLooks up the file hash before any side effect (D-42).\nNEW = hash not seen · RERUN = same hash + same email · DUPLICATE_FILE = same hash, other email (US-INT-02, D-33).",
+        "height": 368,
+        "width": 1104
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        32
+      ],
+      "id": "0b46ca38-8e27-4a02-a69c-400e27c7f2b2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 4. NEW branch\nFind-or-create month folder `Invoices/YYYY-MM` (D-43) → save original as `<invoice_id>_<file name>` → upsert register row `RECEIVED` (D-44) → append `FILE_RECEIVED` to audit log.",
+        "height": 416,
+        "width": 1968
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        -144
+      ],
+      "id": "1d3178e9-49b2-44da-bfce-48ab57889a74",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## 5. RERUN branch\nSame email processed again → silent skip: no row, no file, no email. Only `RERUN_SKIPPED` is logged (NFR-01).",
+        "height": 272,
+        "width": 368,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2896,
+        288
+      ],
+      "id": "8b6c8d1e-d1e7-4c89-a753-554a30888727",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## 6. DUPLICATE_FILE branch\nSame file in a different email → own row `DUPLICATE`, ID suffix -D + 6 chars of message ID, `duplicate_of` set. No Drive upload; goes no further (D-33).",
+        "height": 256,
+        "width": 848,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        608
+      ],
+      "id": "f914e443-f1be-48b9-a31b-bf7e83d524b0",
+      "name": "Sticky Note6"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New invoice email": {
+      "main": [
+        [
+          {
+            "node": "List attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List attachments": {
+      "main": [
+        [
+          {
+            "node": "Has invoice attachments?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per attachment": {
+      "main": [
+        [
+          {
+            "node": "Fingerprint file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Attach fingerprint to file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fingerprint file": {
+      "main": [
+        [
+          {
+            "node": "Attach fingerprint to file",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Attach fingerprint to file": {
+      "main": [
+        [
+          {
+            "node": "Build file record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build file record": {
+      "main": [
+        [
+          {
+            "node": "Loop over files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over files": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find same file in register",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Combine file with matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find same file in register": {
+      "main": [
+        [
+          {
+            "node": "Summarise matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise matches": {
+      "main": [
+        [
+          {
+            "node": "Combine file with matches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine file with matches": {
+      "main": [
+        [
+          {
+            "node": "Classify file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify file": {
+      "main": [
+        [
+          {
+            "node": "Route by idempotency case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by idempotency case": {
+      "main": [
+        [
+          {
+            "node": "Find month folder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Attach month folder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate rerun log ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build duplicate record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find month folder": {
+      "main": [
+        [
+          {
+            "node": "Month folder exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Month folder exists?": {
+      "main": [
+        [
+          {
+            "node": "Keep month folder ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create month folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create month folder": {
+      "main": [
+        [
+          {
+            "node": "Keep month folder ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep month folder ID": {
+      "main": [
+        [
+          {
+            "node": "Attach month folder",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Attach month folder": {
+      "main": [
+        [
+          {
+            "node": "Save file to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save file to Drive": {
+      "main": [
+        [
+          {
+            "node": "Register invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register invoice": {
+      "main": [
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log file received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate rerun log ID": {
+      "main": [
+        [
+          {
+            "node": "Log rerun skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build duplicate record": {
+      "main": [
+        [
+          {
+            "node": "Register duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register duplicate": {
+      "main": [
+        [
+          {
+            "node": "Generate duplicate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate duplicate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log duplicate received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log duplicate received": {
+      "main": [
+        [
+          {
+            "node": "Loop over files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log file received": {
+      "main": [
+        [
+          {
+            "node": "Loop over files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log rerun skipped": {
+      "main": [
+        [
+          {
+            "node": "Loop over files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has invoice attachments?": {
+      "main": [
+        [
+          {
+            "node": "One item per attachment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label as no-invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "994009b3-4cce-42d9-a66f-fb76ff9a71b6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+  },
+  "nodeGroups": [],
+  "id": "rO8aXvUJd7xBvhAF",
+  "tags": []
+}
