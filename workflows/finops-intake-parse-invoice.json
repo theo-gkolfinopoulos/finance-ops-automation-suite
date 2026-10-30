@@ -1,0 +1,1475 @@
+{
+  "name": "FinOps – Intake – Parse invoice",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoice_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        224
+      ],
+      "id": "2887621c-905e-44a8-bfe3-a679bd2cad79",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "invoice_id",
+              "lookupValue": "={{ $json.invoice_id }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        224
+      ],
+      "id": "ff8d642f-61bf-4d95-aac3-afd13fcdd7d4",
+      "name": "Get invoice record",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "850fad5b-b736-4b41-bfdf-351a208363c5",
+              "leftValue": "={{ $json.invoice_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        224
+      ],
+      "id": "f141332d-2330-447b-87c8-1d1c0317c229",
+      "name": "Record found?"
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Invoice {{ $('When Executed by Another Workflow').first().json.invoice_id }} not found in register"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        672,
+        320
+      ],
+      "id": "02776ba0-a150-46ae-82b0-493c760236b0",
+      "name": "Fail: invoice not found"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5a7ad028-d7a0-48da-aa16-299589a7b2e3",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "RECEIVED",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        128
+      ],
+      "id": "88d3d3bd-dec4-4214-b14d-3101e8e8b9d6",
+      "name": "Still RECEIVED?"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.drive_file_url }}",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        128
+      ],
+      "id": "adea3a10-6b07-4445-9321-f28a65203fd0",
+      "name": "Download invoice file",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "MBVwFohGFGxVmRlC",
+          "name": "Google Drive – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ ($binary.data.mimeType || '').includes('xml') || $('Get invoice record').first().json.file_name.toLowerCase().endsWith('.xml') }}",
+                    "rightValue": "xml",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "f219f70a-4b58-412b-ad88-2de9c17b0903"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "XML"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ed9f4b93-67df-4647-bb52-3d27d0cc12c6",
+                    "leftValue": "={{ ($binary.data.mimeType || '').includes('pdf') || $('Get invoice record').first().json.file_name.toLowerCase().endsWith('.pdf') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        112
+      ],
+      "id": "6cc545bc-3cb0-45bb-ad83-8d087db73914",
+      "name": "Route by file type"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "xml_text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        -320
+      ],
+      "id": "dc191a35-81f3-4f19-bcd7-88daf693177f",
+      "name": "Read XML as text"
+    },
+    {
+      "parameters": {
+        "dataPropertyName": "xml_text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -320
+      ],
+      "id": "cc1a6177-6a6d-4d4f-b734-58e58fee31d9",
+      "name": "Parse XML",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "53168a4f-0015-4e65-8216-1b3c8a4ce1f1",
+              "leftValue": "={{ ($json.Invoice?.xmlns || '').includes('ubl:schema:xsd:Invoice-2') || ($json.CreditNote?.xmlns || '').includes('ubl:schema:xsd:CreditNote-2') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2016,
+        -352
+      ],
+      "id": "5ff26019-e7d2-4a02-a987-004ae2f7de31",
+      "name": "Is UBL invoice?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "15d277ba-f7a3-478c-8f8a-0b88fca009e8",
+              "name": "reason_details",
+              "value": "UNSUPPORTED_FORMAT: the XML file could not be read (malformed or truncated).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        -160
+      ],
+      "id": "30fe379b-bea8-4898-8ea1-67c53a218bbb",
+      "name": "Reason: malformed XML"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "099e18f1-e785-4f0f-ba6e-e80ba7bc61ff",
+              "name": "reason_details",
+              "value": "UNSUPPORTED_FORMAT: the XML is not an XRechnung in UBL syntax (e.g. CII or another XML type), which v1 cannot read.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        -352
+      ],
+      "id": "7d2864fa-59b5-4a5a-8160-4e879347f41c",
+      "name": "Reason: not a UBL invoice"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc1feaa1-6542-4e30-acc7-a293fc5a1d44",
+              "name": "reason_details",
+              "value": "UNSUPPORTED_FORMAT: the file is neither a PDF nor an XML.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        416
+      ],
+      "id": "4a86d981-80a0-48eb-9b6f-ab34a288f8b2",
+      "name": "Reason: unknown file type"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Get invoice record').first().json.invoice_id }}",
+            "status": "EXCEPTION",
+            "reason_codes": "UNSUPPORTED_FORMAT",
+            "reason_details": "={{ $json.reason_details }}",
+            "format": "UNSUPPORTED",
+            "extraction_method": "NONE",
+            "last_updated_at": "={{ $now.toISO() }}",
+            "updated_by": "=system:{{ $workflow.name }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_codes",
+              "displayName": "reason_codes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_details",
+              "displayName": "reason_details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated_at",
+              "displayName": "last_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_message_id",
+              "displayName": "source_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_hash",
+              "displayName": "file_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_file_url",
+              "displayName": "drive_file_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "format",
+              "displayName": "format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extraction_method",
+              "displayName": "extraction_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_model",
+              "displayName": "llm_model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_tokens",
+              "displayName": "llm_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_of",
+              "displayName": "duplicate_of",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_type",
+              "displayName": "document_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_vat_id",
+              "displayName": "supplier_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_tax_number",
+              "displayName": "supplier_tax_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "buyer_vat_id",
+              "displayName": "buyer_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date_assumed",
+              "displayName": "due_date_assumed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_amount",
+              "displayName": "vat_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gross_amount",
+              "displayName": "gross_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_breakdown",
+              "displayName": "vat_breakdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_treatment",
+              "displayName": "vat_treatment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_note",
+              "displayName": "vat_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "iban",
+              "displayName": "iban",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_rate",
+              "displayName": "skonto_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_deadline",
+              "displayName": "skonto_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_amount",
+              "displayName": "skonto_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_lost_on_receipt",
+              "displayName": "skonto_lost_on_receipt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_centre",
+              "displayName": "cost_centre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_approval_levels",
+              "displayName": "required_approval_levels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_approval_level",
+              "displayName": "current_approval_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        -64
+      ],
+      "id": "a4a009a6-3dd2-4c29-a81a-1fa2db16ad4f",
+      "name": "Mark as unsupported format",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        -64
+      ],
+      "id": "e83a383d-9473-4f46-8799-79662cc9741d",
+      "name": "Generate log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Get invoice record').first().json.invoice_id }}",
+            "event": "STATUS_CHANGED",
+            "from_status": "RECEIVED",
+            "to_status": "EXCEPTION",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ $json.reason_details }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2912,
+        -64
+      ],
+      "id": "9deb04bb-9ce6-46c5-881d-c4b6d01b5c73",
+      "name": "Log status change",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        32
+      ],
+      "id": "1486b6e7-88c5-4262-9b67-cc250aafb9ec",
+      "name": "Extract PDF text",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bd1cfda6-8a83-4826-a532-4026cb9fb6c5",
+              "name": "reason_details",
+              "value": "UNSUPPORTED_FORMAT: the PDF file could not be opened (corrupt or truncated).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        32
+      ],
+      "id": "86a2d049-d659-4fec-b51d-ab2abbf78f1c",
+      "name": "Reason: corrupt PDF"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=869919178"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "key",
+              "lookupValue": "min_pdf_text_chars"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        224
+      ],
+      "id": "174d33df-bea6-4400-a991-3242b87f9f80",
+      "name": "Get min PDF text length",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "31524148-d052-4649-9d34-d3e0fd714925",
+              "leftValue": "={{ ($('Extract PDF text').first().json.text || '').trim().length }}",
+              "rightValue": "={{ Number($json.value) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2016,
+        224
+      ],
+      "id": "472e6fb8-518a-43b4-81a1-36ff94cb862a",
+      "name": "Has enough text?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "390bc114-03c9-487a-8205-599e893492d3",
+              "name": "reason_details",
+              "value": "UNSUPPORTED_FORMAT: the PDF contains no readable text (likely a scanned image without a text layer).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        224
+      ],
+      "id": "bf197991-3902-482e-b57f-f8c2f1ea765a",
+      "name": "Reason: image-only scan"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3f5701ae-81c7-474e-b6a0-286f5c9d34f3",
+              "leftValue": "={{ Object.keys($json).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        -352
+      ],
+      "id": "7799742f-e48c-4652-bbf9-9d1fcb9a80f3",
+      "name": "XML parsed?"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Load & guard\nCalled with `invoice_id` only (D-46). Reads the register row; unknown ID → stop with error. Only invoices still in `RECEIVED` are parsed: a re-run on a finished invoice is a silent skip (NFR-01, no repeated LLM calls).",
+        "height": 432,
+        "width": 848
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        48
+      ],
+      "id": "e8559734-1567-4f61-ae55-c0977c7f6c54",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Download & route\nDownloads the stored original from Drive (never the email copy). Routes by MIME type, with the file extension as fallback (same logic as D-45): XML, PDF, or anything else → unsupported.",
+        "height": 320,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        848,
+        -16
+      ],
+      "id": "eaa010f7-9fb7-489a-88f5-785164206d4a",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 3. XML branch (no AI, D-09)\nParse XML has an error output, and Always Output Data ON: a truncated XML returns nothing instead of an error, so `XML parsed?` catches the empty result. Only XRechnung UBL (Invoice-2 / CreditNote-2 namespace) continues; CII or other XML → unsupported in v1 (D-10).\n→ true output: step 4a, UBL field mapping (to be built).",
+        "height": 288,
+        "width": 848
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -464
+      ],
+      "id": "0fbef9dd-fbec-4c0a-b367-8b34855801bd",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 4. PDF branch\nCorrupt PDF → error output → unsupported. Text shorter than `min_pdf_text_chars` (config sheet) → image-only scan → unsupported.\n→ true output: step 4b, LLM extraction with Gemini (to be built).",
+        "height": 448,
+        "width": 608
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        -80
+      ],
+      "id": "aff9798c-79f9-4b26-9d43-51fc9b773979",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Unsupported format (D-32)\nEach failure sets a plain-English `reason_details` (NFR-09), then one shared chain: upsert on `invoice_id` → `EXCEPTION` / `UNSUPPORTED_FORMAT` (D-44), then append `STATUS_CHANGED` RECEIVED → EXCEPTION to the audit log. No retry on file errors: a broken file needs a person, not a retry.",
+        "height": 1056,
+        "width": 864
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        -464
+      ],
+      "id": "2efe9c1e-63f6-4052-a015-da3da128fee8",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get invoice record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoice record": {
+      "main": [
+        [
+          {
+            "node": "Record found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record found?": {
+      "main": [
+        [
+          {
+            "node": "Still RECEIVED?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail: invoice not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still RECEIVED?": {
+      "main": [
+        [
+          {
+            "node": "Download invoice file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download invoice file": {
+      "main": [
+        [
+          {
+            "node": "Route by file type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by file type": {
+      "main": [
+        [
+          {
+            "node": "Read XML as text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract PDF text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reason: unknown file type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read XML as text": {
+      "main": [
+        [
+          {
+            "node": "Parse XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse XML": {
+      "main": [
+        [
+          {
+            "node": "XML parsed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reason: malformed XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is UBL invoice?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Reason: not a UBL invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: malformed XML": {
+      "main": [
+        [
+          {
+            "node": "Mark as unsupported format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: not a UBL invoice": {
+      "main": [
+        [
+          {
+            "node": "Mark as unsupported format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: unknown file type": {
+      "main": [
+        [
+          {
+            "node": "Mark as unsupported format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as unsupported format": {
+      "main": [
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log status change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF text": {
+      "main": [
+        [
+          {
+            "node": "Get min PDF text length",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reason: corrupt PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: corrupt PDF": {
+      "main": [
+        [
+          {
+            "node": "Mark as unsupported format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get min PDF text length": {
+      "main": [
+        [
+          {
+            "node": "Has enough text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has enough text?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Reason: image-only scan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: image-only scan": {
+      "main": [
+        [
+          {
+            "node": "Mark as unsupported format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML parsed?": {
+      "main": [
+        [
+          {
+            "node": "Is UBL invoice?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reason: malformed XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b32ba72d-eda3-4d43-8334-fb29698afaf1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+  },
+  "nodeGroups": [],
+  "id": "QwdGpaOj0K4VSQXJ",
+  "tags": []
+}

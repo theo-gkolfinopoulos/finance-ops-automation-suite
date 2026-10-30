@@ -176,7 +176,7 @@ A separate table (instead of level columns on `invoices`) lets one scheduled wor
 
 ### 5.6 `config` (key / value / description)
 
-Holds every threshold and address the workflows use, so nothing is hardcoded in a workflow: the invoice inbox address, VIES mode (`TEST` / `LIVE`), approval thresholds, reminder and escalation timing (including the Skonto priority rule), rounding tolerance, default payment term, small-amount invoice limit, watchdog interval, base currency, time zone, and the emails of Head of Finance, CEO, AP team and the technical alert recipient.
+Holds every threshold and address the workflows use, so nothing is hardcoded in a workflow: the invoice inbox address, VIES mode (`TEST` / `LIVE`), approval thresholds, reminder and escalation timing (including the Skonto priority rule), rounding tolerance, default payment term, small-amount invoice limit, minimum PDF text length for detecting image-only scans (`min_pdf_text_chars`, D-48), watchdog interval, base currency, time zone, and the emails of Head of Finance, CEO, AP team and the technical alert recipient.
 
 In the demo, all people are simulated with Gmail plus addresses on one account (e.g. `finops.theo.demo+jonas@gmail.com`), so one inbox can play every role. Invoices are sent to `finops.theo.demo+invoices@gmail.com`; the intake trigger listens only to that address, so approval and exception emails landing in the same inbox are never mistaken for invoices.
 

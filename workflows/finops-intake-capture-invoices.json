@@ -1982,15 +1982,15 @@
     },
     {
       "parameters": {
-        "content": "## 4. NEW branch\nFind-or-create month folder `Invoices/YYYY-MM` (D-43) → save original as `<invoice_id>_<file name>` → upsert register row `RECEIVED` (D-44) → append `FILE_RECEIVED` to audit log.",
-        "height": 416,
-        "width": 1968
+        "content": "## 4. NEW branch\nFind-or-create month folder `Invoices/YYYY-MM` (D-43) → save original as `<invoice_id>_<file name>` → upsert register row `RECEIVED` (D-44) → append `FILE_RECEIVED` to audit log → call `FinOps – Intake – Parse invoice` with `invoice_id` (D-46), without waiting for it to finish.",
+        "height": 400,
+        "width": 2160
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         2880,
-        -144
+        -128
       ],
       "id": "1d3178e9-49b2-44da-bfce-48ab57889a74",
       "name": "Sticky Note4"
@@ -2026,6 +2026,51 @@
       ],
       "id": "f914e443-f1be-48b9-a31b-bf7e83d524b0",
       "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "QwdGpaOj0K4VSQXJ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/QwdGpaOj0K4VSQXJ",
+          "cachedResultName": "FinOps – Intake – Parse invoice"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $json.invoice_id }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4880,
+        112
+      ],
+      "id": "330cc6aa-4940-434e-a300-a5eecc1069c3",
+      "name": "Parse invoice"
     }
   ],
   "pinData": {},
@@ -2346,7 +2391,7 @@
       "main": [
         [
           {
-            "node": "Loop over files",
+            "node": "Parse invoice",
             "type": "main",
             "index": 0
           }
@@ -2381,6 +2426,17 @@
           }
         ]
       ]
+    },
+    "Parse invoice": {
+      "main": [
+        [
+          {
+            "node": "Loop over files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -2388,7 +2444,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "994009b3-4cce-42d9-a66f-fb76ff9a71b6",
+  "versionId": "72942129-8dde-4975-8e9f-23d3f13411ac",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
