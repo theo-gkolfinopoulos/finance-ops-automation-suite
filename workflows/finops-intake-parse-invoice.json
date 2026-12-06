@@ -1163,7 +1163,7 @@
     },
     {
       "parameters": {
-        "content": "## 4. PDF branch\nCorrupt PDF → error output → unsupported. Text shorter than `min_pdf_text_chars` (config sheet) → image-only scan → unsupported.\n→ true output: step 4b, LLM extraction with Gemini (to be built).",
+        "content": "## 4. PDF branch\nCorrupt PDF → error output → unsupported. Text shorter than `min_pdf_text_chars` (config sheet) → image-only scan → unsupported.\n→ true output: section 7, PDF extraction with Gemini.",
         "height": 448,
         "width": 608
       },
@@ -1386,6 +1386,18 @@
               "name": "skonto_lost_on_receipt",
               "value": "={{ !!$json.skonto_days && DateTime.fromISO($json.invoice_date).plus({ days: Number($json.skonto_days) }).toISODate() < String($('Get invoice record').first().json.received_at).slice(0, 10) }}",
               "type": "boolean"
+            },
+            {
+              "id": "c1a7e2f0-6b1d-4c3e-9f0a-1d2e3f4a5b61",
+              "name": "format",
+              "value": "XRECHNUNG",
+              "type": "string"
+            },
+            {
+              "id": "c1a7e2f0-6b1d-4c3e-9f0a-1d2e3f4a5b62",
+              "name": "extraction_method",
+              "value": "XML",
+              "type": "string"
             }
           ]
         },
@@ -1420,13 +1432,13 @@
             {
               "id": "87c92353-03a5-4668-b90c-5e9081d892ef",
               "name": "reason_details",
-              "value": "={{ $json.is_credit_note ? 'CREDIT_NOTE: credit note ' + $json.invoice_number + ' from ' + $json.supplier_name + ' over ' + $json.gross_amount.toFixed(2) + ' ' + $json.currency + '. Credit notes are settled manually in v1 (D-12).' : '' }}",
+              "value": "={{ $json.is_credit_note ? 'CREDIT_NOTE: credit note ' + $json.invoice_number + ' from ' + $json.supplier_name + ' over ' + Number($json.gross_amount).toFixed(2) + ' ' + $json.currency + '. Credit notes are settled manually in v1 (D-12).' : '' }}",
               "type": "string"
             },
             {
               "id": "6e4e9033-b417-484e-8413-513f4da3e6a5",
               "name": "audit_details",
-              "value": "={{ ($json.is_credit_note ? 'Credit note ' : 'Invoice ') + $json.invoice_number + ' read from XRechnung XML: ' + $json.supplier_name + ', gross ' + $json.gross_amount.toFixed(2) + ' ' + $json.currency }}",
+              "value": "={{ ($json.is_credit_note ? 'Credit note ' : 'Invoice ') + $json.invoice_number + ($json.format === 'PDF' ? ' extracted from PDF with ' + $json.llm_model + ' (' + $json.llm_tokens + ' tokens): ' : ' read from XRechnung XML: ') + $json.supplier_name + ', gross ' + Number($json.gross_amount).toFixed(2) + ' ' + $json.currency }}",
               "type": "string"
             }
           ]
@@ -1467,8 +1479,8 @@
             "status": "={{ $json.status }}",
             "reason_codes": "={{ $json.reason_codes }}",
             "reason_details": "={{ $json.reason_details }}",
-            "format": "XRECHNUNG",
-            "extraction_method": "XML",
+            "format": "={{ $json.format }}",
+            "extraction_method": "={{ $json.extraction_method }}",
             "last_updated_at": "={{ $now.toISO() }}",
             "updated_by": "=system:{{ $workflow.name }}",
             "document_type": "={{ $json.document_type }}",
@@ -1490,7 +1502,9 @@
             "skonto_rate": "={{ $json.skonto_rate }}",
             "skonto_deadline": "={{ $json.skonto_deadline }}",
             "skonto_amount": "={{ $json.skonto_amount }}",
-            "skonto_lost_on_receipt": "={{ $json.skonto_lost_on_receipt }}"
+            "skonto_lost_on_receipt": "={{ $json.skonto_lost_on_receipt }}",
+            "llm_model": "={{ $json.llm_model }}",
+            "llm_tokens": "={{ $json.llm_tokens }}"
           },
           "matchingColumns": [
             "invoice_id"
@@ -2065,6 +2079,328 @@
       ],
       "id": "2806772a-55df-406f-ad5a-7d0060b90eb1",
       "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "271afb2b-a10c-4709-a0e4-bb59da8aa9b6",
+              "name": "model",
+              "value": "gemini-3.5-flash-lite",
+              "type": "string"
+            },
+            {
+              "id": "4d8394ff-576d-485c-958a-7fc5f8e0a06b",
+              "name": "system_prompt",
+              "value": "You extract data from German and English supplier invoices for an accounts payable team.\nRules:\n- Return only values that are printed on the document. Never calculate, estimate or correct a value. If a value is not printed, return null.\n- Dates as YYYY-MM-DD.\n- Amounts as plain numbers with a decimal point, without currency symbol and without sign, exactly as printed (also when they do not add up).\n- VAT rates as fractions: 19 % = 0.19, 7 % = 0.07, 0 % = 0.\n- Copy the invoice number, VAT IDs, tax numbers (Steuernummer) and the IBAN exactly as printed, IBAN without spaces.\n- supplier = the company that issued the invoice. buyer_vat_id = the VAT ID of the recipient (Sonnenkiez GmbH), only if printed.\n- document_type = CREDIT_NOTE for a Gutschrift, Rechnungskorrektur or credit note, otherwise INVOICE.\n- vat_lines: one entry per VAT rate shown on the invoice, with its net amount and VAT amount.\n- vat_note: the legal VAT sentence copied word for word (for example reverse charge under §13b UStG, small business under §19 UStG, tax-free intra-community supply), null if there is none.\n- due_date only if a due date is printed. payment_term_days only if the payment term is printed as a number of days.\n- skonto_percent and skonto_days only if an early payment discount (Skonto) is printed, for example 2 and 10 for '2 % Skonto bei Zahlung innerhalb von 10 Tagen'.",
+              "type": "string"
+            },
+            {
+              "id": "e074cef2-2915-47dd-8a79-42217d880a90",
+              "name": "invoice_text",
+              "value": "={{ $('Extract PDF text').first().json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "7a5c9dc7-a0ec-4247-8eaf-f8cbf4f51304",
+              "name": "response_schema",
+              "value": "{\"type\":\"OBJECT\",\"properties\":{\"document_type\":{\"type\":\"STRING\",\"enum\":[\"INVOICE\",\"CREDIT_NOTE\"]},\"invoice_number\":{\"type\":\"STRING\",\"nullable\":true},\"invoice_date\":{\"type\":\"STRING\",\"nullable\":true},\"due_date\":{\"type\":\"STRING\",\"nullable\":true},\"payment_term_days\":{\"type\":\"INTEGER\",\"nullable\":true},\"currency\":{\"type\":\"STRING\",\"nullable\":true},\"supplier_name\":{\"type\":\"STRING\",\"nullable\":true},\"supplier_vat_id\":{\"type\":\"STRING\",\"nullable\":true},\"supplier_tax_number\":{\"type\":\"STRING\",\"nullable\":true},\"buyer_vat_id\":{\"type\":\"STRING\",\"nullable\":true},\"net_amount\":{\"type\":\"NUMBER\",\"nullable\":true},\"vat_amount\":{\"type\":\"NUMBER\",\"nullable\":true},\"gross_amount\":{\"type\":\"NUMBER\",\"nullable\":true},\"vat_lines\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"OBJECT\",\"properties\":{\"rate\":{\"type\":\"NUMBER\"},\"net\":{\"type\":\"NUMBER\",\"nullable\":true},\"vat\":{\"type\":\"NUMBER\",\"nullable\":true}},\"required\":[\"rate\",\"net\",\"vat\"]}},\"vat_note\":{\"type\":\"STRING\",\"nullable\":true},\"iban\":{\"type\":\"STRING\",\"nullable\":true},\"skonto_percent\":{\"type\":\"NUMBER\",\"nullable\":true},\"skonto_days\":{\"type\":\"INTEGER\",\"nullable\":true}},\"required\":[\"document_type\",\"invoice_number\",\"invoice_date\",\"due_date\",\"payment_term_days\",\"currency\",\"supplier_name\",\"supplier_vat_id\",\"supplier_tax_number\",\"buyer_vat_id\",\"net_amount\",\"vat_amount\",\"gross_amount\",\"vat_lines\",\"vat_note\",\"iban\",\"skonto_percent\",\"skonto_days\"]}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        864
+      ],
+      "id": "1a0f79a4-a586-4e17-a656-2308d1051e7c",
+      "name": "Build extraction request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.model }}:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ systemInstruction: { parts: [{ text: $json.system_prompt }] }, contents: [{ role: 'user', parts: [{ text: $json.invoice_text }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: $json.response_schema } }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        864
+      ],
+      "id": "1562f5fe-7c85-4a51-b636-e882298da16c",
+      "name": "Extract fields with Gemini",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "FMl59jTxuKFQiSJP",
+          "name": "Gemini – finops demo (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7f7822a-b194-4b80-acc6-732cf9a1b6d1",
+              "name": "x",
+              "value": "={{ JSON.parse($json.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text).join('')) }}",
+              "type": "object"
+            },
+            {
+              "id": "9bb8686c-ba4f-4e6b-a71f-5dada4efcc70",
+              "name": "is_credit_note",
+              "value": "={{ JSON.parse($json.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text).join('')).document_type === 'CREDIT_NOTE' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "449f2c83-aa77-43cc-b18f-79aeb5c2f04e",
+              "name": "llm_model",
+              "value": "={{ $json.modelVersion ?? $('Build extraction request').first().json.model }}",
+              "type": "string"
+            },
+            {
+              "id": "dce01e53-fd2f-47db-abb7-4111c3f86333",
+              "name": "llm_tokens",
+              "value": "={{ $json.usageMetadata?.totalTokenCount ?? '' }}",
+              "type": "number"
+            },
+            {
+              "id": "a025afcb-2830-4980-9b8b-a8d61db77946",
+              "name": "format",
+              "value": "PDF",
+              "type": "string"
+            },
+            {
+              "id": "b1b0e1a8-222b-4715-bf0f-602c9fc14189",
+              "name": "extraction_method",
+              "value": "LLM",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2688,
+        864
+      ],
+      "id": "5eae9cd7-6ac7-417a-9e53-4becfd0b22cc",
+      "name": "Read Gemini answer"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0a9c8255-a4d4-49d8-8813-1b45c8e96ec1",
+              "name": "invoice_number",
+              "value": "={{ $json.x.invoice_number ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "76bd30b1-9112-444c-8c28-a208686f1f8e",
+              "name": "invoice_date",
+              "value": "={{ $json.x.invoice_date ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a7b34fb9-5dbb-4190-8d53-c0a375aa5f9b",
+              "name": "due_date",
+              "value": "={{ $json.x.due_date ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b9a798cd-5d36-47c2-ad94-ea4e2cea33cf",
+              "name": "payment_term_days",
+              "value": "={{ $json.x.payment_term_days ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "3a7fde93-ce93-4b47-92f9-78f2ac84ed24",
+              "name": "document_type",
+              "value": "={{ $json.is_credit_note ? 'CREDIT_NOTE' : 'INVOICE' }}",
+              "type": "string"
+            },
+            {
+              "id": "0098d573-8b63-4a35-94bc-7af144994ec6",
+              "name": "currency",
+              "value": "={{ ($json.x.currency ?? '').toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "52cd4476-0695-4ed9-a513-2a7f8626dc3a",
+              "name": "supplier_name",
+              "value": "={{ $json.x.supplier_name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a5789d55-1480-4b76-9b38-c221d36d45b7",
+              "name": "supplier_vat_id",
+              "value": "={{ ($json.x.supplier_vat_id ?? '').replace(/\\s/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "62f88469-d119-46b8-8fbe-efb5bbad7008",
+              "name": "supplier_tax_number",
+              "value": "={{ $json.x.supplier_tax_number ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "d9b89793-d5c2-4585-962d-c965cf30cd98",
+              "name": "buyer_vat_id",
+              "value": "={{ ($json.x.buyer_vat_id ?? '').replace(/\\s/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "481c68e5-1b76-40fb-8f04-58a337cdcdab",
+              "name": "net_amount",
+              "value": "={{ (n => n === null || n === undefined || n === '' ? null : $json.is_credit_note ? -Math.abs(Number(n)) : Number(n))($json.x.net_amount) }}",
+              "type": "number"
+            },
+            {
+              "id": "f1b186f0-f58c-4c5c-b823-f1d28d00ecfb",
+              "name": "vat_amount",
+              "value": "={{ (n => n === null || n === undefined || n === '' ? null : $json.is_credit_note ? -Math.abs(Number(n)) : Number(n))($json.x.vat_amount) }}",
+              "type": "number"
+            },
+            {
+              "id": "d6c38926-4a80-48a6-b960-883bedd3e488",
+              "name": "gross_amount",
+              "value": "={{ (n => n === null || n === undefined || n === '' ? null : $json.is_credit_note ? -Math.abs(Number(n)) : Number(n))($json.x.gross_amount) }}",
+              "type": "number"
+            },
+            {
+              "id": "b7a107fd-036f-4816-bd6e-31e97092207b",
+              "name": "vat_breakdown",
+              "value": "={{ ($json.x.vat_lines ?? []).map(l => ({ rate: l.rate, net: (n => n === null || n === undefined || n === '' ? null : $json.is_credit_note ? -Math.abs(Number(n)) : Number(n))(l.net), vat: (n => n === null || n === undefined || n === '' ? null : $json.is_credit_note ? -Math.abs(Number(n)) : Number(n))(l.vat), category: '' })) }}",
+              "type": "array"
+            },
+            {
+              "id": "b6d06f8f-c322-40fb-b8fb-d9fa9648e924",
+              "name": "vat_note",
+              "value": "={{ $json.x.vat_note ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "5c23c813-3541-4852-aa66-84e1be808162",
+              "name": "iban",
+              "value": "={{ ($json.x.iban ?? '').replace(/\\s/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "5b54737a-61f2-41a9-a2b7-db282c7c6a2d",
+              "name": "skonto_days",
+              "value": "={{ $json.x.skonto_days ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "48082d07-2ef0-458d-992d-6b16c35fc4f8",
+              "name": "skonto_percent",
+              "value": "={{ $json.x.skonto_percent ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2912,
+        864
+      ],
+      "id": "959c7e4f-d20d-45bd-a2cd-d9dc4c9195b4",
+      "name": "Map extracted fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e9e66549-e34f-4234-a1d5-290722ca7930",
+              "name": "due_date",
+              "value": "={{ $json.due_date || ($json.payment_term_days && $json.invoice_date ? DateTime.fromISO($json.invoice_date).plus({ days: Number($json.payment_term_days) }).toISODate() : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "1776b0ca-483b-4218-bbe8-3ae4a70dab5a",
+              "name": "vat_treatment",
+              "value": "={{ (() => { const lines = $json.vat_breakdown; const note = $json.vat_note; const rates = lines.map(l => l.rate).filter((r, i, a) => a.indexOf(r) === i); if (rates.length > 1) return 'MIXED'; if (Math.abs($json.vat_amount ?? 0) > 0) return rates[0] === 0.07 ? 'REDUCED' : 'STANDARD'; if (!$json.supplier_vat_id && !$json.supplier_tax_number && $json.currency && $json.currency !== 'EUR') return 'NON_EU'; if (/13b|Steuerschuldnerschaft des Leistungsempf|reverse.charge/i.test(note)) return 'REVERSE_CHARGE_13B'; if (/§\\s*19|Kleinunternehmer/i.test(note)) return 'SMALL_BUSINESS_19'; if (/innergemeinschaftlich|intra-community|intra-EU|Art\\.?\\s*138/i.test(note)) return 'INTRA_EU'; return ''; })() }}",
+              "type": "string"
+            },
+            {
+              "id": "6174a96b-6317-4a65-acaf-d9b028933d38",
+              "name": "skonto_rate",
+              "value": "={{ $json.skonto_percent ? String(Number($json.skonto_percent) / 100) : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "799df6ea-18c4-4ae1-a005-fe92d3339677",
+              "name": "skonto_deadline",
+              "value": "={{ $json.skonto_days && $json.invoice_date ? DateTime.fromISO($json.invoice_date).plus({ days: Number($json.skonto_days) }).toISODate() : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "3a1003c8-39c2-40fb-8bcb-a4f0bd24697a",
+              "name": "skonto_amount",
+              "value": "={{ $json.skonto_percent && $json.gross_amount !== null ? (Math.round(Number($json.skonto_percent) * Math.abs($json.gross_amount)) / 100).toFixed(2) : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "0d2ce069-089f-4e10-9ad6-0a812916daaa",
+              "name": "skonto_lost_on_receipt",
+              "value": "={{ !!$json.skonto_days && !!$json.invoice_date && DateTime.fromISO($json.invoice_date).plus({ days: Number($json.skonto_days) }).toISODate() < String($('Get invoice record').first().json.received_at).slice(0, 10) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3136,
+        864
+      ],
+      "id": "c4190da8-48dd-4b45-9b16-9646ee6710d3",
+      "name": "Derive VAT and Skonto (PDF)"
+    },
+    {
+      "parameters": {
+        "content": "## 7. PDF extraction with Gemini (step 4b, US-INT-04)\nThe PDF text goes to the Gemini REST API (HTTP Request with the Gemini credential, free tier, D-28/D-38) with `temperature 0` and a **response schema**, so the model can only answer with the defined fields, `null` where a value is not printed. The prompt forbids calculating or correcting: wrong totals must reach validation unchanged.\nThe model only copies; everything derived is done by native nodes: credit note sign (D-34), VAT treatment from the amounts and the legal note, due date from the payment term, Skonto. Model name and token count are stored per invoice (NFR-07).\nThen the same tail as XML: `Set parse result` → upsert → audit log. A Gemini failure after 3 tries stops the run and leaves the invoice in `RECEIVED` for a re-run (D-46).",
+        "height": 400,
+        "width": 1180
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        672
+      ],
+      "id": "de2ae65c-2372-4e9e-9b7a-16fbf6c7d0e9",
+      "name": "Sticky Note6"
     }
   ],
   "pinData": {},
@@ -2300,7 +2636,13 @@
     },
     "Has enough text?": {
       "main": [
-        [],
+        [
+          {
+            "node": "Build extraction request",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Reason: image-only scan",
@@ -2422,6 +2764,61 @@
           }
         ]
       ]
+    },
+    "Build extraction request": {
+      "main": [
+        [
+          {
+            "node": "Extract fields with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract fields with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Read Gemini answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Gemini answer": {
+      "main": [
+        [
+          {
+            "node": "Map extracted fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map extracted fields": {
+      "main": [
+        [
+          {
+            "node": "Derive VAT and Skonto (PDF)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Derive VAT and Skonto (PDF)": {
+      "main": [
+        [
+          {
+            "node": "Set parse result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -2429,7 +2826,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "10475a3f-282c-4ffd-9398-521ee8585d41",
+  "versionId": "2c548b84-21f7-48f1-a3ca-8760a77b6d77",
   "meta": {
     "templateCredsSetupCompleted": true
   },
