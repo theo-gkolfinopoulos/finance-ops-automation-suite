@@ -1148,7 +1148,7 @@
     },
     {
       "parameters": {
-        "content": "## 3. XML branch (no AI, D-09)\nParse XML has an error output, and Always Output Data ON: a truncated XML returns nothing instead of an error, so `XML parsed?` catches the empty result. Only XRechnung UBL (Invoice-2 / CreditNote-2 namespace) continues; CII or other XML → unsupported in v1 (D-10).\n→ true output: step 4a, UBL field mapping (to be built).",
+        "content": "## 3. XML branch (no AI, D-09)\nParse XML has an error output, and Always Output Data ON: a truncated XML returns nothing instead of an error, so `XML parsed?` catches the empty result. Only XRechnung UBL (Invoice-2 / CreditNote-2 namespace) continues; CII or other XML → unsupported in v1 (D-10).\n→ true output: section 6, XRechnung mapping.",
         "height": 288,
         "width": 848
       },
@@ -1190,6 +1190,881 @@
       ],
       "id": "2efe9c1e-63f6-4052-a015-da3da128fee8",
       "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a85bf2a3-2794-4ee9-acfa-7d24f74352ba",
+              "name": "doc",
+              "value": "={{ $json.Invoice ?? $json.CreditNote }}",
+              "type": "object"
+            },
+            {
+              "id": "dd980370-b483-43c6-89a4-7f40d9ab8c09",
+              "name": "is_credit_note",
+              "value": "={{ !!$json.CreditNote || String($json.Invoice?.['cbc:InvoiceTypeCode']?._ ?? $json.Invoice?.['cbc:InvoiceTypeCode'] ?? '') === '381' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "ebbd5727-034a-4e9d-aee3-e69bd2c7b403",
+              "name": "payment_terms_note",
+              "value": "={{ [].concat(($json.Invoice ?? $json.CreditNote)['cac:PaymentTerms'] ?? []).map(p => p['cbc:Note']?._ ?? p['cbc:Note'] ?? '').join(' ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        -768
+      ],
+      "id": "1aeeca52-6df2-4c5b-84a4-c3c82bb7c3d4",
+      "name": "Get UBL document"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4953dac8-745d-4af1-b07b-3d667f4e022f",
+              "name": "invoice_number",
+              "value": "={{ String(($json.doc['cbc:ID']?._ ?? $json.doc['cbc:ID']) ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "29261295-aa95-4e29-8a6c-23b66470738f",
+              "name": "invoice_date",
+              "value": "={{ String($json.doc['cbc:IssueDate'] ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "14183502-afb9-451c-afff-2b676f5781f0",
+              "name": "due_date",
+              "value": "={{ String($json.doc['cbc:DueDate'] ?? [].concat($json.doc['cac:PaymentMeans'] ?? []).map(p => p['cbc:PaymentDueDate']).find(d => d) ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "aa106697-b64d-4577-a653-d2d03b79763a",
+              "name": "document_type",
+              "value": "={{ $json.is_credit_note ? 'CREDIT_NOTE' : 'INVOICE' }}",
+              "type": "string"
+            },
+            {
+              "id": "1990986a-4dab-4e4a-a37c-95131c70258c",
+              "name": "currency",
+              "value": "={{ String(($json.doc['cbc:DocumentCurrencyCode']?._ ?? $json.doc['cbc:DocumentCurrencyCode']) ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "eb72a266-58b9-460c-9546-bfe9a732710b",
+              "name": "supplier_name",
+              "value": "={{ String($json.doc['cac:AccountingSupplierParty']?.['cac:Party']?.['cac:PartyLegalEntity']?.['cbc:RegistrationName'] ?? [].concat($json.doc['cac:AccountingSupplierParty']?.['cac:Party']?.['cac:PartyName'] ?? [])[0]?.['cbc:Name'] ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "1cfc52f9-3bf4-4d36-89a0-8ba170da5162",
+              "name": "supplier_vat_id",
+              "value": "={{ String([].concat($json.doc['cac:AccountingSupplierParty']?.['cac:Party']?.['cac:PartyTaxScheme'] ?? []).filter(s => JSON.stringify(s['cac:TaxScheme'] ?? '').includes('\"VAT\"')).map(s => s['cbc:CompanyID']?._ ?? s['cbc:CompanyID'])[0] ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "a828c5c0-2e51-438d-9d7e-5ca906d2162b",
+              "name": "supplier_tax_number",
+              "value": "={{ String([].concat($json.doc['cac:AccountingSupplierParty']?.['cac:Party']?.['cac:PartyTaxScheme'] ?? []).filter(s => JSON.stringify(s['cac:TaxScheme'] ?? '').includes('\"FC\"')).map(s => s['cbc:CompanyID']?._ ?? s['cbc:CompanyID'])[0] ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "c5bd89d4-7e44-4330-ace5-25ef6276345b",
+              "name": "buyer_vat_id",
+              "value": "={{ String([].concat($json.doc['cac:AccountingCustomerParty']?.['cac:Party']?.['cac:PartyTaxScheme'] ?? []).filter(s => JSON.stringify(s['cac:TaxScheme'] ?? '').includes('\"VAT\"')).map(s => s['cbc:CompanyID']?._ ?? s['cbc:CompanyID'])[0] ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "74a444ae-41df-4647-a0e2-0c396a2f3b04",
+              "name": "net_amount",
+              "value": "={{ (n => $json.is_credit_note ? -Math.abs(n) : n)(Number(($json.doc['cac:LegalMonetaryTotal']?.['cbc:TaxExclusiveAmount']?._ ?? $json.doc['cac:LegalMonetaryTotal']?.['cbc:TaxExclusiveAmount']))) }}",
+              "type": "number"
+            },
+            {
+              "id": "70c853b3-5326-4ff4-b3fd-38a07db64c8d",
+              "name": "vat_amount",
+              "value": "={{ (n => $json.is_credit_note ? -Math.abs(n) : n)(Number(([].concat($json.doc['cac:TaxTotal'] ?? [])[0]?.['cbc:TaxAmount']?._ ?? [].concat($json.doc['cac:TaxTotal'] ?? [])[0]?.['cbc:TaxAmount']))) }}",
+              "type": "number"
+            },
+            {
+              "id": "32dce76e-f967-449a-a103-cb27aec6fda4",
+              "name": "gross_amount",
+              "value": "={{ (n => $json.is_credit_note ? -Math.abs(n) : n)(Number(($json.doc['cac:LegalMonetaryTotal']?.['cbc:TaxInclusiveAmount']?._ ?? $json.doc['cac:LegalMonetaryTotal']?.['cbc:TaxInclusiveAmount']))) }}",
+              "type": "number"
+            },
+            {
+              "id": "88e5d68d-2490-4b17-ac69-7bdfc530aa2e",
+              "name": "vat_breakdown",
+              "value": "={{ [].concat([].concat($json.doc['cac:TaxTotal'] ?? [])[0]?.['cac:TaxSubtotal'] ?? []).map(s => ({ rate: Number(s['cac:TaxCategory']?.['cbc:Percent'] ?? 0) / 100, net: (n => $json.is_credit_note ? -Math.abs(n) : n)(Number(s['cbc:TaxableAmount']?._ ?? s['cbc:TaxableAmount'])), vat: (n => $json.is_credit_note ? -Math.abs(n) : n)(Number(s['cbc:TaxAmount']?._ ?? s['cbc:TaxAmount'])), category: String(s['cac:TaxCategory']?.['cbc:ID']?._ ?? s['cac:TaxCategory']?.['cbc:ID'] ?? '') })) }}",
+              "type": "array"
+            },
+            {
+              "id": "0866c478-e607-4d0d-95d8-0d795e39bb97",
+              "name": "vat_note",
+              "value": "={{ [].concat([].concat($json.doc['cac:TaxTotal'] ?? [])[0]?.['cac:TaxSubtotal'] ?? []).map(s => s['cac:TaxCategory']?.['cbc:TaxExemptionReason']).filter(r => r).join(' | ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c3452712-78e6-45f9-8ada-2fce9b1b6b26",
+              "name": "iban",
+              "value": "={{ String([].concat($json.doc['cac:PaymentMeans'] ?? []).map(p => p['cac:PayeeFinancialAccount']?.['cbc:ID']).filter(i => i).map(i => i._ ?? i)[0] ?? '').replace(/\\s/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "8e8526cc-5957-4242-a275-f9fee19ea926",
+              "name": "skonto_days",
+              "value": "={{ ($json.payment_terms_note.match(/#SKONTO#TAGE=(\\d+)#/) ?? [])[1] ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "66b712ca-e4e1-4acd-9159-c187db42baf8",
+              "name": "skonto_percent",
+              "value": "={{ ($json.payment_terms_note.match(/#SKONTO#TAGE=\\d+#PROZENT=([\\d.]+)#/) ?? [])[1] ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2464,
+        -768
+      ],
+      "id": "b63b3d9e-1a8e-4c15-b413-c072d5482f5d",
+      "name": "Map UBL fields",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5b0d7c1e-2f43-4a51-9d8e-0c6f2a7b9e11",
+              "name": "due_date",
+              "value": "={{ $json.due_date || ((m => m ? DateTime.fromISO($json.invoice_date).plus({ days: Number(m[1]) }).toISODate() : '')($json.payment_terms_note.match(/innerhalb von (\\d+) Tagen/i))) }}",
+              "type": "string"
+            },
+            {
+              "id": "8c29543f-79c5-46d8-9cc8-f8340ac92bfe",
+              "name": "vat_treatment",
+              "value": "={{ (c => c.length === 0 ? '' : c.includes('AE') ? 'REVERSE_CHARGE_13B' : c.includes('K') ? 'INTRA_EU' : c.includes('G') ? 'NON_EU' : c.includes('E') ? 'SMALL_BUSINESS_19' : c.length > 1 ? 'MIXED' : $json.vat_breakdown[0].rate === 0.07 ? 'REDUCED' : 'STANDARD')($json.vat_breakdown.map(v => v.category)) }}",
+              "type": "string"
+            },
+            {
+              "id": "e8f84ab1-5dde-4345-ae53-d6d260435d43",
+              "name": "skonto_rate",
+              "value": "={{ $json.skonto_percent ? String(Number($json.skonto_percent) / 100) : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f6125e39-4825-49e2-80e7-ff89c9db90e1",
+              "name": "skonto_deadline",
+              "value": "={{ $json.skonto_days ? DateTime.fromISO($json.invoice_date).plus({ days: Number($json.skonto_days) }).toISODate() : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "163a9c04-821d-4d83-bbad-456c205e7a16",
+              "name": "skonto_amount",
+              "value": "={{ $json.skonto_percent ? (Math.round(Number($json.skonto_percent) * Math.abs($json.gross_amount)) / 100).toFixed(2) : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "895df627-9515-4404-ae05-77d7b71feff5",
+              "name": "skonto_lost_on_receipt",
+              "value": "={{ !!$json.skonto_days && DateTime.fromISO($json.invoice_date).plus({ days: Number($json.skonto_days) }).toISODate() < String($('Get invoice record').first().json.received_at).slice(0, 10) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2688,
+        -768
+      ],
+      "id": "4e695a3f-d0d8-432f-98c7-dd9a61bdd800",
+      "name": "Derive VAT and Skonto"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ad0392de-f3bf-4398-b2c6-72dde802ff66",
+              "name": "status",
+              "value": "={{ $json.is_credit_note ? 'EXCEPTION' : 'PARSED' }}",
+              "type": "string"
+            },
+            {
+              "id": "47d6af09-b08f-4ccf-aeec-e0f4963c6c71",
+              "name": "reason_codes",
+              "value": "={{ $json.is_credit_note ? 'CREDIT_NOTE' : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "87c92353-03a5-4668-b90c-5e9081d892ef",
+              "name": "reason_details",
+              "value": "={{ $json.is_credit_note ? 'CREDIT_NOTE: credit note ' + $json.invoice_number + ' from ' + $json.supplier_name + ' over ' + $json.gross_amount.toFixed(2) + ' ' + $json.currency + '. Credit notes are settled manually in v1 (D-12).' : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "6e4e9033-b417-484e-8413-513f4da3e6a5",
+              "name": "audit_details",
+              "value": "={{ ($json.is_credit_note ? 'Credit note ' : 'Invoice ') + $json.invoice_number + ' read from XRechnung XML: ' + $json.supplier_name + ', gross ' + $json.gross_amount.toFixed(2) + ' ' + $json.currency }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2912,
+        -768
+      ],
+      "id": "16913190-b7b2-4390-9c7d-78d778e38850",
+      "name": "Set parse result"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Get invoice record').first().json.invoice_id }}",
+            "status": "={{ $json.status }}",
+            "reason_codes": "={{ $json.reason_codes }}",
+            "reason_details": "={{ $json.reason_details }}",
+            "format": "XRECHNUNG",
+            "extraction_method": "XML",
+            "last_updated_at": "={{ $now.toISO() }}",
+            "updated_by": "=system:{{ $workflow.name }}",
+            "document_type": "={{ $json.document_type }}",
+            "supplier_name": "={{ $json.supplier_name }}",
+            "supplier_vat_id": "={{ $json.supplier_vat_id }}",
+            "supplier_tax_number": "={{ $json.supplier_tax_number }}",
+            "buyer_vat_id": "={{ $json.buyer_vat_id }}",
+            "invoice_number": "={{ $json.invoice_number }}",
+            "invoice_date": "={{ $json.invoice_date }}",
+            "due_date": "={{ $json.due_date }}",
+            "currency": "={{ $json.currency }}",
+            "net_amount": "={{ $json.net_amount }}",
+            "vat_amount": "={{ $json.vat_amount }}",
+            "gross_amount": "={{ $json.gross_amount }}",
+            "vat_breakdown": "={{ JSON.stringify($json.vat_breakdown) }}",
+            "vat_treatment": "={{ $json.vat_treatment }}",
+            "vat_note": "={{ $json.vat_note }}",
+            "iban": "={{ $json.iban }}",
+            "skonto_rate": "={{ $json.skonto_rate }}",
+            "skonto_deadline": "={{ $json.skonto_deadline }}",
+            "skonto_amount": "={{ $json.skonto_amount }}",
+            "skonto_lost_on_receipt": "={{ $json.skonto_lost_on_receipt }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_codes",
+              "displayName": "reason_codes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_details",
+              "displayName": "reason_details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated_at",
+              "displayName": "last_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_message_id",
+              "displayName": "source_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_hash",
+              "displayName": "file_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_file_url",
+              "displayName": "drive_file_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "format",
+              "displayName": "format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extraction_method",
+              "displayName": "extraction_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_model",
+              "displayName": "llm_model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_tokens",
+              "displayName": "llm_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_of",
+              "displayName": "duplicate_of",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_type",
+              "displayName": "document_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_vat_id",
+              "displayName": "supplier_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_tax_number",
+              "displayName": "supplier_tax_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "buyer_vat_id",
+              "displayName": "buyer_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date_assumed",
+              "displayName": "due_date_assumed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_amount",
+              "displayName": "vat_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gross_amount",
+              "displayName": "gross_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_breakdown",
+              "displayName": "vat_breakdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_treatment",
+              "displayName": "vat_treatment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_note",
+              "displayName": "vat_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "iban",
+              "displayName": "iban",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_rate",
+              "displayName": "skonto_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_deadline",
+              "displayName": "skonto_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_amount",
+              "displayName": "skonto_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_lost_on_receipt",
+              "displayName": "skonto_lost_on_receipt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_centre",
+              "displayName": "cost_centre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_approval_levels",
+              "displayName": "required_approval_levels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_approval_level",
+              "displayName": "current_approval_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3136,
+        -768
+      ],
+      "id": "1575940d-b1e2-4bf9-8855-fba2d02ecefd",
+      "name": "Save parsed invoice",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -768
+      ],
+      "id": "93ad5c90-7868-490a-a5fd-7200a3734c68",
+      "name": "Generate parse log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Get invoice record').first().json.invoice_id }}",
+            "event": "STATUS_CHANGED",
+            "from_status": "RECEIVED",
+            "to_status": "={{ $('Set parse result').first().json.status }}",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ $('Set parse result').first().json.audit_details }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3584,
+        -768
+      ],
+      "id": "5db37934-7c37-4da5-ae21-53daf83a033c",
+      "name": "Log parse status change",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3bd8bf09-eace-4f8e-aea8-d71a4f17e32b",
+              "name": "reason_details",
+              "value": "UNSUPPORTED_FORMAT: the XRechnung could not be mapped (required UBL elements are missing or have an unexpected structure).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2688,
+        -608
+      ],
+      "id": "e3037eb1-84ba-41ea-8d81-216aadbc4fc4",
+      "name": "Reason: UBL fields unreadable"
+    },
+    {
+      "parameters": {
+        "content": "## 6. XRechnung mapping (step 4a, US-INT-03)\nNative Edit Fields only, no AI (D-09). `Get UBL document` takes the `Invoice` or `CreditNote` root; amounts are objects with the text in `_`, so every field reads `x._ ?? x`. Lists that can hold one or several entries (VAT rates, tax schemes, payment means) are wrapped in `[].concat(...)`.\nCredit notes (root `CreditNote` or type code 381) are stored negative (D-34) and go to `EXCEPTION` / `CREDIT_NOTE`; everything else → `PARSED`. Skonto comes from the XRechnung code `#SKONTO#TAGE=..#PROZENT=..#` (BR-13).\nOne upsert on `invoice_id` (D-44), then `STATUS_CHANGED` in the audit log. A mapping error goes to the error output → unsupported format.",
+        "height": 624,
+        "width": 1600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        -1120
+      ],
+      "id": "2806772a-55df-406f-ad5a-7d0060b90eb1",
+      "name": "Sticky Note5"
     }
   ],
   "pinData": {},
@@ -1312,7 +2187,13 @@
     },
     "Is UBL invoice?": {
       "main": [
-        [],
+        [
+          {
+            "node": "Get UBL document",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Reason: not a UBL invoice",
@@ -1457,6 +2338,90 @@
           }
         ]
       ]
+    },
+    "Get UBL document": {
+      "main": [
+        [
+          {
+            "node": "Map UBL fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map UBL fields": {
+      "main": [
+        [
+          {
+            "node": "Derive VAT and Skonto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reason: UBL fields unreadable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Derive VAT and Skonto": {
+      "main": [
+        [
+          {
+            "node": "Set parse result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set parse result": {
+      "main": [
+        [
+          {
+            "node": "Save parsed invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save parsed invoice": {
+      "main": [
+        [
+          {
+            "node": "Generate parse log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate parse log ID": {
+      "main": [
+        [
+          {
+            "node": "Log parse status change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reason: UBL fields unreadable": {
+      "main": [
+        [
+          {
+            "node": "Mark as unsupported format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -1464,10 +2429,9 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "b32ba72d-eda3-4d43-8334-fb29698afaf1",
+  "versionId": "10475a3f-282c-4ffd-9398-521ee8585d41",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+    "templateCredsSetupCompleted": true
   },
   "nodeGroups": [],
   "id": "QwdGpaOj0K4VSQXJ",
