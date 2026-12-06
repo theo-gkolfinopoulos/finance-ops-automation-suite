@@ -2067,9 +2067,9 @@
     },
     {
       "parameters": {
-        "content": "## 6. XRechnung mapping (step 4a, US-INT-03)\nNative Edit Fields only, no AI (D-09). `Get UBL document` takes the `Invoice` or `CreditNote` root; amounts are objects with the text in `_`, so every field reads `x._ ?? x`. Lists that can hold one or several entries (VAT rates, tax schemes, payment means) are wrapped in `[].concat(...)`.\nCredit notes (root `CreditNote` or type code 381) are stored negative (D-34) and go to `EXCEPTION` / `CREDIT_NOTE`; everything else → `PARSED`. Skonto comes from the XRechnung code `#SKONTO#TAGE=..#PROZENT=..#` (BR-13).\nOne upsert on `invoice_id` (D-44), then `STATUS_CHANGED` in the audit log. A mapping error goes to the error output → unsupported format.",
+        "content": "## 6. XRechnung mapping (step 4a, US-INT-03)\nNative Edit Fields only, no AI (D-09). `Get UBL document` takes the `Invoice` or `CreditNote` root; amounts are objects with the text in `_`, so every field reads `x._ ?? x`. Lists that can hold one or several entries (VAT rates, tax schemes, payment means) are wrapped in `[].concat(...)`.\nCredit notes (root `CreditNote` or type code 381) are stored negative (D-34) and go to `EXCEPTION` / `CREDIT_NOTE`; everything else → `PARSED`. Skonto comes from the XRechnung code `#SKONTO#TAGE=..#PROZENT=..#` (BR-13).\nOne upsert on `invoice_id` (D-44), then `STATUS_CHANGED` in the audit log. A mapping error goes to the error output → unsupported format.\nInvoices that end in `PARSED` (not credit notes) are handed to `FinOps – Intake – Validate invoice` by ID, without waiting (same pattern as D-49). This tail is shared with the PDF branch (D-55).",
         "height": 624,
-        "width": 1600
+        "width": 2080
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -2401,6 +2401,85 @@
       ],
       "id": "de2ae65c-2372-4e9e-9b7a-16fbf6c7d0e9",
       "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "18c2037a-53e5-4621-9693-21881815b2c3",
+              "leftValue": "={{ $('Set parse result').first().json.status === 'PARSED' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3808,
+        -768
+      ],
+      "id": "f09ebb98-cdea-4c4b-abaa-4e0c8129c64f",
+      "name": "Parsed cleanly?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OoHBaygpsFjEdhL4",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OoHBaygpsFjEdhL4",
+          "cachedResultName": "FinOps – Intake – Validate invoice"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Get invoice record').first().json.invoice_id }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4032,
+        -784
+      ],
+      "id": "dd7bc1e5-bb46-43a2-99cf-9ca110b7ae48",
+      "name": "Validate invoice"
     }
   ],
   "pinData": {},
@@ -2819,6 +2898,28 @@
           }
         ]
       ]
+    },
+    "Log parse status change": {
+      "main": [
+        [
+          {
+            "node": "Parsed cleanly?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsed cleanly?": {
+      "main": [
+        [
+          {
+            "node": "Validate invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -2826,7 +2927,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "2c548b84-21f7-48f1-a3ca-8760a77b6d77",
+  "versionId": "6f0a36f8-a891-4d4d-a903-a49667988ce8",
   "meta": {
     "templateCredsSetupCompleted": true
   },
