@@ -2067,7 +2067,7 @@
     },
     {
       "parameters": {
-        "content": "## 6. XRechnung mapping (step 4a, US-INT-03)\nNative Edit Fields only, no AI (D-09). `Get UBL document` takes the `Invoice` or `CreditNote` root; amounts are objects with the text in `_`, so every field reads `x._ ?? x`. Lists that can hold one or several entries (VAT rates, tax schemes, payment means) are wrapped in `[].concat(...)`.\nCredit notes (root `CreditNote` or type code 381) are stored negative (D-34) and go to `EXCEPTION` / `CREDIT_NOTE`; everything else → `PARSED`. Skonto comes from the XRechnung code `#SKONTO#TAGE=..#PROZENT=..#` (BR-13).\nOne upsert on `invoice_id` (D-44), then `STATUS_CHANGED` in the audit log. A mapping error goes to the error output → unsupported format.\nInvoices that end in `PARSED` (not credit notes) are handed to `FinOps – Intake – Validate invoice` by ID, without waiting (same pattern as D-49). This tail is shared with the PDF branch (D-55).",
+        "content": "## 6. XRechnung mapping (step 4a, US-INT-03)\nNative Edit Fields only, no AI (D-09). `Get UBL document` takes the `Invoice` or `CreditNote` root; amounts are objects with the text in `_`, so every field reads `x._ ?? x`. Lists that can hold one or several entries (VAT rates, tax schemes, payment means) are wrapped in `[].concat(...)`.\nCredit notes (root `CreditNote` or type code 381) are stored negative (D-34) and go to `EXCEPTION` / `CREDIT_NOTE`; everything else → `PARSED`. Skonto comes from the XRechnung code `#SKONTO#TAGE=..#PROZENT=..#` (BR-13).\nOne upsert on `invoice_id` (D-44), then `STATUS_CHANGED` in the audit log. A mapping error goes to the error output → unsupported format.\nInvoices that end in `PARSED` (not credit notes) are handed to `FinOps – Intake – Validate invoice` by ID, without waiting (same pattern as D-49). This tail is shared with the PDF branch (D-55).\nCredit notes (false output) and every unsupported format (section 5) are handed to `FinOps – Exceptions – Notify AP` (US-EXC-01, D-59).",
         "height": 624,
         "width": 2080
       },
@@ -2480,6 +2480,51 @@
       ],
       "id": "dd7bc1e5-bb46-43a2-99cf-9ca110b7ae48",
       "name": "Validate invoice"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Z2OLKqhOZAhyg47r",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Z2OLKqhOZAhyg47r",
+          "cachedResultName": "FinOps – Exceptions – Notify AP"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Get invoice record').first().json.invoice_id }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4032,
+        -592
+      ],
+      "id": "c1fd6ada-ee8f-44f1-91d9-a44d6b882492",
+      "name": "Notify AP"
     }
   ],
   "pinData": {},
@@ -2918,6 +2963,24 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Notify AP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log status change": {
+      "main": [
+        [
+          {
+            "node": "Notify AP",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
@@ -2927,7 +2990,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "6f0a36f8-a891-4d4d-a903-a49667988ce8",
+  "versionId": "4c8e0653-10bb-4745-81b0-9f771669b0df",
   "meta": {
     "templateCredsSetupCompleted": true
   },

@@ -1134,9 +1134,9 @@
     },
     {
       "parameters": {
-        "content": "## 4. Result & audit\nNo failed check → `VALIDATED`, otherwise `EXCEPTION` with all reason codes. Also stores supplier ID, cost centre, approval levels (BR-11, gross in EUR, known suppliers only), due date with the 30-day default (BR-12) and the duplicate link. Upsert on `invoice_id` (D-44), then `STATUS_CHANGED` PARSED → result in the audit log.",
+        "content": "## 4. Result & audit\nNo failed check → `VALIDATED`, otherwise `EXCEPTION` with all reason codes. Also stores supplier ID, cost centre, approval levels (BR-11, gross in EUR, known suppliers only), due date with the 30-day default (BR-12) and the duplicate link. Upsert on `invoice_id` (D-44), then `STATUS_CHANGED` PARSED → result in the audit log.\nAn `EXCEPTION` is handed to `FinOps – Exceptions – Notify AP` by ID, without waiting (US-EXC-01, D-59).",
         "height": 336,
-        "width": 880
+        "width": 1360
       },
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -1146,6 +1146,85 @@
       ],
       "id": "334b72b0-b442-457e-a5f1-e09b164aab1d",
       "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5c48e7e7-ad95-4f05-ba2d-193070618c3c",
+              "leftValue": "={{ $('Set validation result').first().json.status === 'EXCEPTION' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3264,
+        128
+      ],
+      "id": "83174bfd-510f-4068-805a-222db761a40a",
+      "name": "Is exception?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Z2OLKqhOZAhyg47r",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Z2OLKqhOZAhyg47r",
+          "cachedResultName": "FinOps – Exceptions – Notify AP"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Set validation result').first().json.inv.invoice_id }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3488,
+        112
+      ],
+      "id": "ca06a191-3b9e-415b-a692-0d322f6bb4ea",
+      "name": "Notify AP"
     }
   ],
   "pinData": {},
@@ -1299,6 +1378,28 @@
           }
         ]
       ]
+    },
+    "Log validation result": {
+      "main": [
+        [
+          {
+            "node": "Is exception?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is exception?": {
+      "main": [
+        [
+          {
+            "node": "Notify AP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -1306,7 +1407,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "ad5b0a5d-62eb-47e2-b0ad-83d3171c3a79",
+  "versionId": "0317f05b-7e80-4958-bf3a-002a6a4206ec",
   "meta": null,
   "id": "OoHBaygpsFjEdhL4",
   "tags": []

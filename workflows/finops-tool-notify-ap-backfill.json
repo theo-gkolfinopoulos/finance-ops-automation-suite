@@ -1,0 +1,218 @@
+{
+  "name": "FinOps – Tool – Notify AP backfill",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ffee39cf-e3a9-4588-8952-eab095083663",
+      "name": "Run backfill"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e619d946-bbca-468c-b958-effda5bb64ac",
+              "name": "invoice_ids",
+              "value": "[\"INV-cc511369324d\",\"INV-0455d411beb1\",\"INV-b155ed1c614f\",\"INV-3c61c94fb462\",\"INV-365b79c14a41\",\"INV-ac3deddf584e\",\"INV-47aa4961ca46\",\"INV-1e234bb4ea3e\",\"INV-97a7408da142\"]",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4fed2db0-41bf-4fb2-bd97-0c7c2a45477e",
+      "name": "List invoice IDs"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "invoice_ids",
+        "options": {
+          "destinationFieldName": "invoice_id"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "8d6563d1-0977-42fd-b435-87c05f80edf9",
+      "name": "One item per invoice"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "244c1b71-6a50-4a2a-b0c8-646bdd5c06f8",
+      "name": "Loop over invoices"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Z2OLKqhOZAhyg47r",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Z2OLKqhOZAhyg47r",
+          "cachedResultName": "FinOps – Exceptions – Notify AP"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $json.invoice_id }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        96
+      ],
+      "id": "9c874917-3f89-428e-ac00-8f83ebae420b",
+      "name": "Notify AP"
+    },
+    {
+      "parameters": {
+        "content": "## Notify AP backfill (test tooling)\nSends the exception email for invoices that were already in `EXCEPTION` before `FinOps – Exceptions – Notify AP` existed. Edit the ID list and run by hand. Safe to re-run: Notify AP skips invoices that were already notified with the same reasons (audit log).\nEach call reads Google Sheets 3 times; the pause keeps the run under the Sheets limit of 60 reads per minute (found in the first run: HTTP 429).",
+        "height": 336,
+        "width": 1400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -176
+      ],
+      "id": "9462f464-ce22-4150-9283-f4de322c8287",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "amount": 8
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "8adabf05-5b92-4c54-9abd-ed090cde24c4",
+      "name": "Pause for Sheets quota",
+      "webhookId": "0495c57d-6841-4970-a90a-00a08f5e3440"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run backfill": {
+      "main": [
+        [
+          {
+            "node": "List invoice IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List invoice IDs": {
+      "main": [
+        [
+          {
+            "node": "One item per invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per invoice": {
+      "main": [
+        [
+          {
+            "node": "Loop over invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over invoices": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Notify AP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify AP": {
+      "main": [
+        [
+          {
+            "node": "Pause for Sheets quota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause for Sheets quota": {
+      "main": [
+        [
+          {
+            "node": "Loop over invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3e58b3cb-473c-461e-a362-f9b608607720",
+  "meta": null,
+  "id": "jUuu4CT2tjyMxA7J",
+  "tags": []
+}
