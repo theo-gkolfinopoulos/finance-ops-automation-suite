@@ -563,7 +563,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        2592,
+        3264,
         128
       ],
       "id": "703bb650-4b5e-4d49-aad4-cc00240f2e81",
@@ -585,7 +585,7 @@
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        2816,
+        3488,
         128
       ],
       "id": "4fabde70-0364-4c30-9a97-22f12f36b581",
@@ -703,7 +703,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        3040,
+        3712,
         128
       ],
       "id": "76f8e085-be63-4bb5-a215-efc2e2c32011",
@@ -937,7 +937,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1920,
+        2592,
         128
       ],
       "id": "d1cb7eae-6bc9-4141-9c53-955f9b0914ee",
@@ -986,13 +986,19 @@
             {
               "id": "c0f401d2-fda7-4aa7-bf41-33a475bdc32e",
               "name": "chk_new_supplier",
-              "value": "={{ $json.supplier.supplier_id ? '' : 'NEW_SUPPLIER: ' + ($json.inv.supplier_name || 'unknown supplier') + ($json.inv.supplier_vat_id ? ' (VAT ID ' + $json.inv.supplier_vat_id + ')' : '') + ' is not in the supplier master data' }}",
+              "value": "={{ $json.supplier.supplier_id ? '' : 'NEW_SUPPLIER: ' + ($json.inv.supplier_name || 'unknown supplier') + ($json.inv.supplier_vat_id ? ' (VAT ID ' + $json.inv.supplier_vat_id + ')' : '') + ' is not in the supplier master data' + ($json.vies ? '; VIES ' + $json.vies.vies_result + ($json.vies.vies_name ? ' (' + $json.vies.vies_name + ')' : '') + ' at ' + String($json.vies.vies_checked_at).slice(0, 16) : ($json.supplier.supplier_id ? '' : '; VIES NOT_CHECKED (no VAT ID)')) }}",
               "type": "string"
             },
             {
               "id": "73e7f717-2372-49fe-9e9e-731c0503706b",
               "name": "chk_possible_duplicate",
               "value": "={{ $json.duplicates.length ? 'POSSIBLE_DUPLICATE: same supplier and invoice number ' + $json.inv.invoice_number + ' as ' + $json.duplicates.join(', ') + ' (BR-10)' : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "788f7793-f44d-45c9-b846-0fd5da826d07",
+              "name": "chk_vat_id_invalid",
+              "value": "={{ $json.vies && $json.vies.vies_result === 'INVALID' ? 'VAT_ID_INVALID: EU VIES reports VAT ID ' + $json.inv.supplier_vat_id + ' as not valid (US-SUP-02)' : '' }}",
               "type": "string"
             }
           ]
@@ -1003,7 +1009,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2144,
+        2816,
         128
       ],
       "id": "50f4a12a-f70d-4411-b51b-b0a19c2174d1",
@@ -1016,19 +1022,19 @@
             {
               "id": "ab09e149-5a92-40d1-b6c9-7751e249a1ff",
               "name": "status",
-              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate].filter(r => r).length ? 'EXCEPTION' : 'VALIDATED' }}",
+              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate, $json.chk_vat_id_invalid].filter(r => r).length ? 'EXCEPTION' : 'VALIDATED' }}",
               "type": "string"
             },
             {
               "id": "ed34de36-48e9-478a-bfd2-2b4d5d524e27",
               "name": "reason_codes",
-              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate].filter(r => r).map(r => r.split(':')[0]).join(',') }}",
+              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate, $json.chk_vat_id_invalid].filter(r => r).map(r => r.split(':')[0]).join(',') }}",
               "type": "string"
             },
             {
               "id": "12307224-59f7-4627-96f5-3e0366067572",
               "name": "reason_details",
-              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate].filter(r => r).join(' | ') }}",
+              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate, $json.chk_vat_id_invalid].filter(r => r).join(' | ') }}",
               "type": "string"
             },
             {
@@ -1070,7 +1076,7 @@
             {
               "id": "2e6e0930-2fec-4c7c-a785-ebca1937a016",
               "name": "audit_details",
-              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate].filter(r => r).length ? [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate].filter(r => r).join(' | ') : 'All checks passed (BR-01 to BR-10); approval levels: ' + ($json.supplier.supplier_id ? String($json.gross >= Number($json.cfg.approval_threshold_level3_eur) ? 3 : $json.gross >= Number($json.cfg.approval_threshold_level2_eur) ? 2 : 1) : '-') }}",
+              "value": "={{ [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate, $json.chk_vat_id_invalid].filter(r => r).length ? [$json.chk_missing_field, $json.chk_total_mismatch, $json.chk_vat_mismatch, $json.chk_foreign_currency, $json.chk_invalid_iban, $json.chk_iban_changed, $json.chk_new_supplier, $json.chk_possible_duplicate, $json.chk_vat_id_invalid].filter(r => r).join(' | ') : 'All checks passed (BR-01 to BR-10); approval levels: ' + ($json.supplier.supplier_id ? String($json.gross >= Number($json.cfg.approval_threshold_level3_eur) ? 3 : $json.gross >= Number($json.cfg.approval_threshold_level2_eur) ? 2 : 1) : '-') }}",
               "type": "string"
             }
           ]
@@ -1081,7 +1087,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2368,
+        3040,
         128
       ],
       "id": "ae0e7d5e-40c6-47c8-8509-ad5202df21d0",
@@ -1141,7 +1147,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2384,
+        3056,
         -32
       ],
       "id": "334b72b0-b442-457e-a5f1-e09b164aab1d",
@@ -1175,7 +1181,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3264,
+        3936,
         128
       ],
       "id": "83174bfd-510f-4068-805a-222db761a40a",
@@ -1214,17 +1220,249 @@
           "convertFieldsToString": true
         },
         "options": {
-          "waitForSubWorkflow": false
+          "waitForSubWorkflow": true
         }
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        3488,
+        4160,
         112
       ],
       "id": "ca06a191-3b9e-415b-a692-0d322f6bb4ea",
-      "name": "Notify AP"
+      "name": "Notify AP",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9010639c-3070-492b-a51d-626d2d888409",
+              "leftValue": "={{ !$json.supplier.supplier_id && !!String($json.inv.supplier_vat_id ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        128
+      ],
+      "id": "b50f2b7b-ac80-4c9c-9cd3-9fc317e9d288",
+      "name": "New supplier with VAT ID?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Uu2wyWTG0V0dZlm6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Uu2wyWTG0V0dZlm6",
+          "cachedResultName": "FinOps – Suppliers – Check VAT ID (VIES)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $json.inv.invoice_id }}",
+            "vat_id": "={{ $json.inv.supplier_vat_id }}",
+            "vies_mode": "={{ $json.cfg.vies_mode }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "vat_id",
+              "displayName": "vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "vies_mode",
+              "displayName": "vies_mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2144,
+        16
+      ],
+      "id": "ff6dc0b8-fa87-48c2-9abb-b52663aa40d1",
+      "name": "Check VAT ID (VIES)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a304c913-09f6-4ce1-8711-7776a98e304c",
+              "name": "inv",
+              "value": "={{ $('Collect look-ups').first().json.inv }}",
+              "type": "object"
+            },
+            {
+              "id": "7aee7543-b9e2-46a3-8737-caf3e94c956a",
+              "name": "cfg",
+              "value": "={{ $('Collect look-ups').first().json.cfg }}",
+              "type": "object"
+            },
+            {
+              "id": "2c8e2ecc-7611-497c-ac5c-bf6e3bff886a",
+              "name": "supplier",
+              "value": "={{ $('Collect look-ups').first().json.supplier }}",
+              "type": "object"
+            },
+            {
+              "id": "9fb36267-549b-407d-8d23-dd6e92ab26fc",
+              "name": "duplicates",
+              "value": "={{ $('Collect look-ups').first().json.duplicates }}",
+              "type": "array"
+            },
+            {
+              "id": "46122c54-78ac-4925-a2b2-e2242bae90d3",
+              "name": "vies",
+              "value": "={{ $json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2368,
+        16
+      ],
+      "id": "de5ca57b-8814-4494-932f-96e9fdf3c58d",
+      "name": "Add VIES result"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CwTbGYEuKhZrsJ5S",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/CwTbGYEuKhZrsJ5S",
+          "cachedResultName": "FinOps – Approvals – Request approval"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Set validation result').first().json.inv.invoice_id }}",
+            "level": "1"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "level",
+              "displayName": "level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4160,
+        320
+      ],
+      "id": "80cc6772-b1d0-4832-9387-9f9e7a8641a2",
+      "name": "Request approval",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## 2b. New supplier → EU VIES (US-SUP-02)\nOnly when the supplier is not in the master data and the invoice shows a VAT ID: `Check VAT ID (VIES)` (waits). The result goes into the `NEW_SUPPLIER` reason; an invalid VAT ID adds `VAT_ID_INVALID`. The invoice still goes to AP (new suppliers need a cost centre).",
+        "height": 520,
+        "width": 720
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1872,
+        -224
+      ],
+      "id": "9f657c92-b667-405d-b1ba-59e02621f08d",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## 6. Start approval (US-APR-01)\nNo exception → `Request approval`, level 1 (no wait).",
+        "height": 240,
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3888,
+        256
+      ],
+      "id": "7a803600-1907-4588-bcfd-c52225d08b5b",
+      "name": "Sticky Note5"
     }
   ],
   "pinData": {},
@@ -1317,7 +1555,7 @@
       "main": [
         [
           {
-            "node": "Prepare values",
+            "node": "New supplier with VAT ID?",
             "type": "main",
             "index": 0
           }
@@ -1398,6 +1636,53 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Request approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New supplier with VAT ID?": {
+      "main": [
+        [
+          {
+            "node": "Check VAT ID (VIES)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check VAT ID (VIES)": {
+      "main": [
+        [
+          {
+            "node": "Add VIES result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add VIES result": {
+      "main": [
+        [
+          {
+            "node": "Prepare values",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
@@ -1407,7 +1692,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "0317f05b-7e80-4958-bf3a-002a6a4206ec",
+  "versionId": "ca5ed318-3de3-4c15-9dd4-2ef68278366f",
   "meta": null,
   "id": "OoHBaygpsFjEdhL4",
   "tags": []

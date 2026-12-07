@@ -1,0 +1,416 @@
+{
+  "name": "FinOps – Suppliers – Check VAT ID (VIES)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoice_id"
+            },
+            {
+              "name": "vat_id"
+            },
+            {
+              "name": "vies_mode"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        224
+      ],
+      "id": "684fb1fb-ef71-4e79-a7be-d975528d6c41",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "63634f0c-93d1-46ff-8e55-4152b1c5c8c5",
+              "name": "invoice_id",
+              "value": "={{ $json.invoice_id }}",
+              "type": "string"
+            },
+            {
+              "id": "5257ba6f-273d-4fc9-a502-30151cb7b7d1",
+              "name": "vat_id",
+              "value": "={{ String($json.vat_id ?? '').replace(/[\\s.\\-]/g, '').toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "5088a441-d65e-47dd-b38c-cf728b3c2591",
+              "name": "mode",
+              "value": "={{ String($json.vies_mode || 'TEST').toUpperCase() === 'LIVE' ? 'LIVE' : 'TEST' }}",
+              "type": "string"
+            },
+            {
+              "id": "c756631c-0457-4534-9cae-f55fa3aad83f",
+              "name": "country",
+              "value": "={{ String($json.vat_id ?? '').replace(/[\\s.\\-]/g, '').toUpperCase().slice(0, 2) }}",
+              "type": "string"
+            },
+            {
+              "id": "61d006b6-35c2-4c7a-bd79-190b25d37eb0",
+              "name": "number",
+              "value": "={{ String($json.vat_id ?? '').replace(/[\\s.\\-]/g, '').toUpperCase().slice(2) }}",
+              "type": "string"
+            },
+            {
+              "id": "44128cb5-06dc-4be9-867e-3c7f1df12401",
+              "name": "test_number",
+              "value": "={{ (() => { const n = String($json.vat_id ?? '').replace(/[\\s.\\-]/g, '').toUpperCase().slice(2); return /^[A-Z0-9]{2,12}$/.test(n) && !n.startsWith('999') ? '100' : '200'; })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        224
+      ],
+      "id": "b1e455d5-1c56-49dc-8481-2db1952efade",
+      "name": "Prepare VIES request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.mode === 'LIVE' ? 'https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number' : 'https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-test-service' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ countryCode: $json.country, vatNumber: $json.mode === 'LIVE' ? $json.number : $json.test_number }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        224
+      ],
+      "id": "0929b299-e26f-45f6-b806-44c473766050",
+      "name": "Ask EU VIES",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4b7f004-92a9-470e-a797-4704665d394c",
+              "name": "vies_result",
+              "value": "={{ $json.valid === true ? 'VALID' : ($json.valid === false && !['MS_UNAVAILABLE', 'SERVICE_UNAVAILABLE', 'TIMEOUT', 'MS_MAX_CONCURRENT_REQ', 'GLOBAL_MAX_CONCURRENT_REQ', 'INVALID_REQUESTER_INFO'].includes($json.userError) ? 'INVALID' : 'SERVICE_UNAVAILABLE') }}",
+              "type": "string"
+            },
+            {
+              "id": "14dcba6d-1a95-486d-bda7-e3d558bf2620",
+              "name": "vies_name",
+              "value": "={{ $json.valid === true && $json.name && $json.name !== '---' ? String($json.name) : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "82cb6d91-61e2-4551-b0cd-4846bb8b2dc5",
+              "name": "vies_checked_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "a798f80c-faa1-4978-9c9e-06d4182f6a3e",
+              "name": "vies_details",
+              "value": "={{ 'VIES ' + $('Prepare VIES request').first().json.mode + ' check of ' + $('Prepare VIES request').first().json.vat_id + ($('Prepare VIES request').first().json.mode === 'TEST' ? ' (test service, sent ' + $('Prepare VIES request').first().json.test_number + ')' : '') + ': ' + ($json.valid === true ? 'VALID' : $json.valid === false ? 'INVALID' : 'no answer') + ($json.userError && $json.userError !== 'VALID' ? ' [' + $json.userError + ']' : '') + ($json.error ? ' [' + String($json.error.message || $json.error).slice(0, 120) + ']' : '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        224
+      ],
+      "id": "860a5e39-dcb1-495f-a2cb-ef8e40b16f45",
+      "name": "Map VIES result"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        896,
+        224
+      ],
+      "id": "9f651ca2-372d-43d0-8ee4-4b261269ce4c",
+      "name": "Generate log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Prepare VIES request').first().json.invoice_id }}",
+            "event": "VAT_ID_CHECKED",
+            "from_status": "",
+            "to_status": "",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ $('Map VIES result').first().json.vies_result + ': ' + $('Map VIES result').first().json.vies_details + ($('Map VIES result').first().json.vies_name ? '; name: ' + $('Map VIES result').first().json.vies_name : '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        224
+      ],
+      "id": "9e904bf5-4cd9-4777-a5f0-12055a145d25",
+      "name": "Log VIES check",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5219f29-e8ee-4c5e-898d-002bfa3fc773",
+              "name": "vies_result",
+              "value": "={{ $('Map VIES result').first().json.vies_result }}",
+              "type": "string"
+            },
+            {
+              "id": "c692eadc-2641-42a4-a64e-c8c38a8ab952",
+              "name": "vies_name",
+              "value": "={{ $('Map VIES result').first().json.vies_name }}",
+              "type": "string"
+            },
+            {
+              "id": "14624b3a-3921-4a00-b281-b8910bac4c77",
+              "name": "vies_checked_at",
+              "value": "={{ $('Map VIES result').first().json.vies_checked_at }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        224
+      ],
+      "id": "6c2e163a-9114-4b7e-99c4-7f1fbdad7cda",
+      "name": "Return VIES result"
+    },
+    {
+      "parameters": {
+        "content": "## Check a new supplier's VAT ID in EU VIES (US-SUP-02)\nCalled by `Validate invoice` (waits) when the supplier is not in the master data and the invoice shows a VAT ID.\n- `vies_mode` from config: **LIVE** = real VIES; **TEST** = the official VIES test service, which only knows `100` (valid) and `200` (invalid). Synthetic VAT IDs are mapped with a test convention: a number starting with `999` stands for an ID that VIES does not know → `200`; any other well-formed number → `100` (D-62).\n- 3 tries, 5 s apart (NFR-03). No answer → `SERVICE_UNAVAILABLE`; the invoice still goes to AP as `NEW_SUPPLIER`, so it never reaches approval without a VIES result or an AP decision.\n- Every check is written to the audit log (`VAT_ID_CHECKED`) with result, returned name and time.",
+        "height": 420,
+        "width": 1600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "9502eaa1-8358-4621-b48c-2a2edd4a6fdd",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare VIES request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare VIES request": {
+      "main": [
+        [
+          {
+            "node": "Ask EU VIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask EU VIES": {
+      "main": [
+        [
+          {
+            "node": "Map VIES result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map VIES result": {
+      "main": [
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log VIES check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log VIES check": {
+      "main": [
+        [
+          {
+            "node": "Return VIES result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d757e848-0517-4b5a-bd97-9715a0a60aeb",
+  "meta": null,
+  "id": "Uu2wyWTG0V0dZlm6",
+  "tags": []
+}

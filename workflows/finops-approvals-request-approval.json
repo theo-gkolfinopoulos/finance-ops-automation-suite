@@ -1,0 +1,1290 @@
+{
+  "name": "FinOps – Approvals – Request approval",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoice_id"
+            },
+            {
+              "name": "level"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        224
+      ],
+      "id": "b1413e9b-e085-48d2-94bf-61bf79c0307f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "invoice_id",
+              "lookupValue": "={{ $json.invoice_id }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        224
+      ],
+      "id": "cb55b061-dc79-4487-80b0-e8d3f217d093",
+      "name": "Get invoice record",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=869919178"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        224
+      ],
+      "id": "e712081f-5fbd-4f37-b95f-d16388df8d4f",
+      "name": "Get config",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "cost_centres",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        224
+      ],
+      "id": "6471d223-0df0-4daf-8526-ec2870106155",
+      "name": "Get cost centres",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0d15b188-407a-4740-b9c3-c305b89b245c",
+              "name": "inv",
+              "value": "={{ $('Get invoice record').first().json }}",
+              "type": "object"
+            },
+            {
+              "id": "bd3ba8c1-d5bf-4ddd-bffc-6ccac1d8d323",
+              "name": "cfg",
+              "value": "={{ Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])) }}",
+              "type": "object"
+            },
+            {
+              "id": "77373705-b149-4703-a96d-ac460684bc8e",
+              "name": "level",
+              "value": "={{ Number($('When Executed by Another Workflow').first().json.level || 1) }}",
+              "type": "number"
+            },
+            {
+              "id": "8ff0e0c1-8c0e-419a-959d-548d0189f403",
+              "name": "required",
+              "value": "={{ Number($('Get invoice record').first().json.required_approval_levels) || 2 }}",
+              "type": "number"
+            },
+            {
+              "id": "fc9602d9-ac07-42e9-a54e-7a77485d956c",
+              "name": "levels_assumed",
+              "value": "={{ !Number($('Get invoice record').first().json.required_approval_levels) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "46d0a51f-a8c5-4a00-aa95-61f54f71cdb7",
+              "name": "ready",
+              "value": "={{ (l => l === 1 ? $('Get invoice record').first().json.status === 'VALIDATED' : $('Get invoice record').first().json.status === 'PENDING_APPROVAL' && Number($('Get invoice record').first().json.current_approval_level) === l - 1)(Number($('When Executed by Another Workflow').first().json.level || 1)) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "11d830ae-8d8c-4c2c-8bfa-272c2d02232c",
+              "name": "owner",
+              "value": "={{ $('Get cost centres').all().map(r => r.json).find(r => r.cost_centre === $('Get invoice record').first().json.cost_centre) || {} }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        224
+      ],
+      "id": "d855fd3c-86a0-4c0e-b8e9-102d30aadf1c",
+      "name": "Prepare request",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5f844983-31a0-4dcb-8de2-376a89b2e85f",
+              "leftValue": "={{ $json.ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        224
+      ],
+      "id": "e9e128dc-9d60-4227-b9df-96cf081e2fa1",
+      "name": "Ready for this level?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b93322f9-dd86-47ec-bac8-cb9c613890cb",
+              "name": "approver_role",
+              "value": "={{ $json.level === 1 ? 'BUDGET_OWNER' : $json.level === 2 ? 'HEAD_OF_FINANCE' : 'CEO' }}",
+              "type": "string"
+            },
+            {
+              "id": "27c2edfb-9ab2-4f58-8aa5-f733274c481c",
+              "name": "approver_email",
+              "value": "={{ $json.level === 1 ? ($json.owner.budget_owner_email || $json.cfg.head_of_finance_email) : $json.level === 2 ? $json.cfg.head_of_finance_email : $json.cfg.ceo_email }}",
+              "type": "string"
+            },
+            {
+              "id": "77c28571-e694-41c3-bc52-a7751b2dcc06",
+              "name": "approver_name",
+              "value": "={{ $json.level === 1 ? ($json.owner.budget_owner_name || 'Head of Finance (no budget owner for cost centre ' + ($json.inv.cost_centre || 'none') + ')') : $json.level === 2 ? 'Head of Finance' : 'CEO' }}",
+              "type": "string"
+            },
+            {
+              "id": "f0164666-2128-4098-ba52-a323d5729d78",
+              "name": "priority",
+              "value": "={{ !!$json.inv.skonto_deadline && String($json.inv.skonto_lost_on_receipt).toUpperCase() !== 'TRUE' && $json.inv.skonto_deadline >= $now.toISODate() }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        128
+      ],
+      "id": "a9ed8362-2795-4f31-9b09-226bd4cd60e9",
+      "name": "Choose approver"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "approval_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        128
+      ],
+      "id": "6917933d-6356-4510-9281-6e390ebc05ea",
+      "name": "Generate approval ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "approvals",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "approval_id": "={{ $json.approval_id }}",
+            "invoice_id": "={{ $('Choose approver').first().json.inv.invoice_id }}",
+            "level": "={{ $('Choose approver').first().json.level }}",
+            "approver_role": "={{ $('Choose approver').first().json.approver_role }}",
+            "approver_email": "={{ $('Choose approver').first().json.approver_email }}",
+            "status": "PENDING",
+            "requested_at": "={{ $now.toISO() }}",
+            "reminder_count": "0"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "level",
+              "displayName": "level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver_role",
+              "displayName": "approver_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver_email",
+              "displayName": "approver_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reminder_count",
+              "displayName": "reminder_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated_at",
+              "displayName": "escalated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated_to",
+              "displayName": "escalated_to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        128
+      ],
+      "id": "b4afde94-1d8f-4915-b153-72c2fbe68736",
+      "name": "Save approval request",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Choose approver').first().json.inv.invoice_id }}",
+            "status": "PENDING_APPROVAL",
+            "current_approval_level": "={{ $('Choose approver').first().json.level }}",
+            "required_approval_levels": "={{ $('Choose approver').first().json.required }}",
+            "last_updated_at": "={{ $now.toISO() }}",
+            "updated_by": "=system:{{ $workflow.name }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_codes",
+              "displayName": "reason_codes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_details",
+              "displayName": "reason_details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated_at",
+              "displayName": "last_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_message_id",
+              "displayName": "source_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_hash",
+              "displayName": "file_hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_file_url",
+              "displayName": "drive_file_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "format",
+              "displayName": "format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extraction_method",
+              "displayName": "extraction_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_model",
+              "displayName": "llm_model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "llm_tokens",
+              "displayName": "llm_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_of",
+              "displayName": "duplicate_of",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "document_type",
+              "displayName": "document_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_vat_id",
+              "displayName": "supplier_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_tax_number",
+              "displayName": "supplier_tax_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "buyer_vat_id",
+              "displayName": "buyer_vat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date_assumed",
+              "displayName": "due_date_assumed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "net_amount",
+              "displayName": "net_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_amount",
+              "displayName": "vat_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gross_amount",
+              "displayName": "gross_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_breakdown",
+              "displayName": "vat_breakdown",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_treatment",
+              "displayName": "vat_treatment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vat_note",
+              "displayName": "vat_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "iban",
+              "displayName": "iban",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_rate",
+              "displayName": "skonto_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_deadline",
+              "displayName": "skonto_deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_amount",
+              "displayName": "skonto_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skonto_lost_on_receipt",
+              "displayName": "skonto_lost_on_receipt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_centre",
+              "displayName": "cost_centre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_approval_levels",
+              "displayName": "required_approval_levels",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_approval_level",
+              "displayName": "current_approval_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        128
+      ],
+      "id": "6dbf8342-8914-41fd-87da-3ade3f719e61",
+      "name": "Save invoice status",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        128
+      ],
+      "id": "b2da79c8-4bde-4686-8021-4a6ccc884880",
+      "name": "Generate log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Choose approver').first().json.inv.invoice_id }}",
+            "event": "APPROVAL_REQUESTED",
+            "from_status": "={{ $('Choose approver').first().json.inv.status }}",
+            "to_status": "PENDING_APPROVAL",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ 'Level ' + $('Choose approver').first().json.level + ' of ' + $('Choose approver').first().json.required + ' (' + $('Choose approver').first().json.approver_role + ') requested from ' + $('Choose approver').first().json.approver_email + ', approval ' + $('Generate approval ID').first().json.approval_id + ($('Choose approver').first().json.levels_assumed ? '. No approval levels from validation (e.g. foreign currency), 2 levels assumed' : '') + ($('Choose approver').first().json.priority ? '. Skonto priority until ' + $('Choose approver').first().json.inv.skonto_deadline : '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        128
+      ],
+      "id": "652430be-c8b1-4566-afa5-c2939dde3486",
+      "name": "Log approval request",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1c92b65-c61a-445f-b7e5-f6f16d7b6e44",
+              "name": "to",
+              "value": "={{ $('Choose approver').first().json.approver_email }}",
+              "type": "string"
+            },
+            {
+              "id": "159fec83-e9b6-46de-8fb6-e28ee93261a9",
+              "name": "subject",
+              "value": "={{ ($('Choose approver').first().json.priority ? '[PRIORITY – Skonto until ' + String($('Choose approver').first().json.inv.skonto_deadline).slice(8, 10) + '.' + String($('Choose approver').first().json.inv.skonto_deadline).slice(5, 7) + '.] ' : '') + 'Approve invoice ' + ($('Choose approver').first().json.inv.invoice_number || $('Choose approver').first().json.inv.invoice_id) + ' – ' + $('Choose approver').first().json.inv.supplier_name + ', ' + Number($('Choose approver').first().json.inv.gross_amount).toFixed(2) + ' ' + ($('Choose approver').first().json.inv.currency || 'EUR') }}",
+              "type": "string"
+            },
+            {
+              "id": "e1f7fa0e-e0e1-420b-813c-20c63c60d3cb",
+              "name": "html",
+              "value": "={{ (() => { const s = $('Choose approver').first().json; const i = s.inv; const id = $('Generate approval ID').first().json.approval_id; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const base = String(s.cfg.n8n_base_url || 'http://localhost:5678').replace(/\\/$/, ''); const money = v => v === '' || v === undefined || v === null ? '' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (i.currency || 'EUR'); const de = d => d ? String(d).slice(8, 10) + '.' + String(d).slice(5, 7) + '.' + String(d).slice(0, 4) : ''; const row = (k, v) => v ? '<tr><td style=\"padding:4px 12px 4px 0;color:#555\">' + k + '</td><td style=\"padding:4px 0\"><b>' + v + '</b></td></tr>' : ''; const btn = (label, path, color) => '<a href=\"' + base + '/form/' + path + '?approval_id=' + id + '\" style=\"display:inline-block;padding:12px 28px;margin:0 8px 8px 0;background:' + color + ';color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">' + label + '</a>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px;max-width:560px\">' + (s.priority ? '<p style=\"background:#fff4d6;padding:8px 12px;border-radius:4px\"><b>Skonto:</b> pay by ' + de(i.skonto_deadline) + ' to save ' + money(i.skonto_amount) + '.</p>' : '') + '<p>Hello ' + esc(s.approver_name) + ',</p><p>please approve this invoice (level ' + s.level + ' of ' + s.required + ').</p><table style=\"border-collapse:collapse;font-size:15px\">' + row('Supplier', esc(i.supplier_name)) + row('Invoice number', esc(i.invoice_number)) + row('Gross amount', money(i.gross_amount)) + row('Cost centre', esc(i.cost_centre)) + row('Due date', de(i.due_date)) + row('Skonto deadline', de(i.skonto_deadline)) + '</table>' + (i.drive_file_url ? '<p><a href=\"' + i.drive_file_url + '\">Open the invoice file</a></p>' : '') + '<p style=\"margin-top:20px\">' + btn('Approve', 'finops-approve', '#1e7d32') + btn('Reject', 'finops-reject', '#c62828') + '</p>' + '<p style=\"color:#777;font-size:12px\">Each button opens a short confirmation page. Rejecting asks for a reason. Invoice ID ' + esc(i.invoice_id) + ', approval ' + id + '.</p></div>'; })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2688,
+        128
+      ],
+      "id": "9b3a0556-efdd-4a4e-93e5-e15a9e363e70",
+      "name": "Build approval email"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2912,
+        128
+      ],
+      "id": "72e38fae-f2c1-4fe4-a936-4e3a4d58ee95",
+      "name": "Send approval request",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "webhookId": "13116113-356d-456d-be95-820f28c64a89",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Load & guard (US-APR-01)\nCalled with `invoice_id` and `level` by `Validate invoice` and `Correct invoice` (level 1) and by `Record approval decision` (next level).\nGuard (NFR-01): level 1 only from `VALIDATED`; level n only if the invoice is `PENDING_APPROVAL` and level n−1 is done. A repeated call does nothing.",
+        "height": 400,
+        "width": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        48
+      ],
+      "id": "401bf6c3-b9d0-4c32-a73b-7bce1901e61f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Approver and request row\nLevel 1 = budget owner of the cost centre (`cost_centres`), level 2 = Head of Finance, level 3 = CEO (`config`, D-19). No budget owner → Head of Finance. No levels from validation (foreign currency) → 2 levels.\nOne row per request in `approvals` (D-30); the invoice moves to `PENDING_APPROVAL` with `current_approval_level`.",
+        "height": 400,
+        "width": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        -48
+      ],
+      "id": "9ca15d05-7dbc-46ff-9560-3f185efae287",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Audit and email (US-APR-02, US-APR-04)\n`APPROVAL_REQUESTED` in the audit log. The email shows the key facts and two buttons. The links go to `n8n_base_url` from config (localhost today, a public tunnel URL later). Skonto invoices get `[PRIORITY – Skonto until DD.MM.]` in the subject.",
+        "height": 400,
+        "width": 880
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        -48
+      ],
+      "id": "570dd2c9-5009-4cac-9d6b-8b14f0b90e1c",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get invoice record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoice record": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get config": {
+      "main": [
+        [
+          {
+            "node": "Get cost centres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get cost centres": {
+      "main": [
+        [
+          {
+            "node": "Prepare request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare request": {
+      "main": [
+        [
+          {
+            "node": "Ready for this level?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready for this level?": {
+      "main": [
+        [
+          {
+            "node": "Choose approver",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Choose approver": {
+      "main": [
+        [
+          {
+            "node": "Generate approval ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate approval ID": {
+      "main": [
+        [
+          {
+            "node": "Save approval request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save approval request": {
+      "main": [
+        [
+          {
+            "node": "Save invoice status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save invoice status": {
+      "main": [
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log approval request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log approval request": {
+      "main": [
+        [
+          {
+            "node": "Build approval email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build approval email": {
+      "main": [
+        [
+          {
+            "node": "Send approval request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6fdd6090-d677-47a9-ac2d-a4bec812a2fb",
+  "meta": null,
+  "id": "CwTbGYEuKhZrsJ5S",
+  "tags": []
+}

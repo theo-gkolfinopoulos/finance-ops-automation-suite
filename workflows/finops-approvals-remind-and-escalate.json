@@ -1,0 +1,1249 @@
+{
+  "name": "FinOps – Approvals – Remind and escalate",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        128
+      ],
+      "id": "9675c3eb-919f-4507-a57c-95f67960da7f",
+      "name": "Every hour"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        352
+      ],
+      "id": "ec41eea7-48a0-48c9-b7f9-ff8b8326a0a4",
+      "name": "Run now (test)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd625f71-0b5e-4e1f-9988-e6c237b30d6b",
+              "name": "minutes_per_working_day",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        240
+      ],
+      "id": "adfafe2f-aa64-4a5f-995b-de08d8eae5e5",
+      "name": "Set run settings"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=869919178"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        240
+      ],
+      "id": "fed33a97-7938-4431-92d1-b2c3fa294fa1",
+      "name": "Get config",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1695557861"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        240
+      ],
+      "id": "31fbea58-6fd7-4b8a-85dd-b6b682ee3c22",
+      "name": "Get invoices",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "approvals",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "PENDING"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        240
+      ],
+      "id": "b23d973c-40d8-4a17-9d5f-107f7ba7345a",
+      "name": "Get pending approvals",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1d12dc00-1db2-4f0e-94db-aa64a28c56c9",
+              "name": "appr",
+              "value": "={{ $json }}",
+              "type": "object"
+            },
+            {
+              "id": "a791cbd7-4f65-4ca8-a287-4e9ab3e758ea",
+              "name": "inv",
+              "value": "={{ $('Get invoices').all().map(r => r.json).find(r => r.invoice_id === $json.invoice_id) || {} }}",
+              "type": "object"
+            },
+            {
+              "id": "7ecd7d04-59fb-4cd0-8686-b0082303d885",
+              "name": "cfg",
+              "value": "={{ Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])) }}",
+              "type": "object"
+            },
+            {
+              "id": "a4c70dbe-eca5-4396-8432-9947f6a6028a",
+              "name": "age_working_days",
+              "value": "={{ (() => { const s = DateTime.fromISO(String($json.requested_at)); const mpd = Number($('Set run settings').first().json.minutes_per_working_day || 0); if (mpd > 0) return Math.round($now.diff(s, 'minutes').minutes / mpd * 100) / 100; let n = 0, d = s; while (d.plus({ days: 1 }) <= $now) { d = d.plus({ days: 1 }); if (d.weekday <= 5) n++; } return n; })() }}",
+              "type": "number"
+            },
+            {
+              "id": "d2fb069a-4f66-43c4-a4f2-c857a316d584",
+              "name": "age_hours",
+              "value": "={{ (() => { const m = $now.diff(DateTime.fromISO(String($json.requested_at)), 'minutes').minutes; const mpd = Number($('Set run settings').first().json.minutes_per_working_day || 0); return Math.round((mpd > 0 ? m / (mpd / 8) : m / 60) * 100) / 100; })() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        240
+      ],
+      "id": "790f38d3-8f4a-4657-a986-b21a601a2fa7",
+      "name": "Check timing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d007a0c4-7f54-4652-9915-6043d05e65dd",
+              "name": "skonto_priority",
+              "value": "={{ (() => { const d = $json.inv.skonto_deadline; if (!d || String($json.inv.skonto_lost_on_receipt).toUpperCase() === 'TRUE') return false; let n = 0, x = $now.startOf('day'); const end = DateTime.fromISO(d); if (end < x) return false; while (x < end) { x = x.plus({ days: 1 }); if (x.weekday <= 5) n++; } return n <= Number($json.cfg.skonto_priority_window_working_days || 3); })() }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e75d38a7-4402-4e75-8682-6f8f318a9538",
+              "name": "reminder_due",
+              "value": "={{ Number($json.appr.reminder_count || 0) === 0 && ($json.age_working_days >= Number($json.cfg.reminder_after_working_days || 1) || ($json.inv.skonto_deadline && $json.age_hours >= Number($json.cfg.skonto_priority_reminder_hours || 4) && (() => { const d = $json.inv.skonto_deadline; if (String($json.inv.skonto_lost_on_receipt).toUpperCase() === 'TRUE') return false; let n = 0, x = $now.startOf('day'); const end = DateTime.fromISO(d); if (end < x) return false; while (x < end) { x = x.plus({ days: 1 }); if (x.weekday <= 5) n++; } return n <= Number($json.cfg.skonto_priority_window_working_days || 3); })())) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "9c30e29d-726e-48ec-8f7a-e8add1372f40",
+              "name": "escalation_due",
+              "value": "={{ !$json.appr.escalated_at && $json.age_working_days >= Number($json.cfg.escalate_after_working_days || 2) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "5308b7c9-54db-4307-82e0-7b5959a75927",
+              "name": "escalate_to",
+              "value": "={{ $json.appr.approver_role === 'HEAD_OF_FINANCE' ? $json.cfg.ap_team_email : $json.cfg.head_of_finance_email }}",
+              "type": "string"
+            },
+            {
+              "id": "fde40bb0-3bd8-4006-b324-513eb46b2e8b",
+              "name": "link",
+              "value": "={{ String($json.cfg.n8n_base_url || 'http://localhost:5678').replace(/\\/$/, '') + '/form/finops-approve?approval_id=' + $json.appr.approval_id }}",
+              "type": "string"
+            },
+            {
+              "id": "4e89f5a1-f348-4784-af5b-512d8114604b",
+              "name": "reject_link",
+              "value": "={{ String($json.cfg.n8n_base_url || 'http://localhost:5678').replace(/\\/$/, '') + '/form/finops-reject?approval_id=' + $json.appr.approval_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        240
+      ],
+      "id": "d26e7fe4-8a18-4990-8183-503bd0880c75",
+      "name": "Decide actions"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ea0e9dad-7217-4674-81b9-2e4c323dcee9",
+              "leftValue": "={{ $json.reminder_due }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        128
+      ],
+      "id": "6bb53de1-3899-4d23-9672-d7a796fdc0da",
+      "name": "Reminder due?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2b4dd7a1-cb53-4e81-808e-bea8158e5994",
+              "leftValue": "={{ $json.escalation_due }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        448
+      ],
+      "id": "0e436920-ac3e-43af-a71b-93113a7dc761",
+      "name": "Escalation due?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.appr.approver_email }}",
+        "subject": "={{ ($json.skonto_priority ? '[PRIORITY – Skonto until ' + String($json.inv.skonto_deadline).slice(8, 10) + '.' + String($json.inv.skonto_deadline).slice(5, 7) + '.] ' : '') + 'Reminder: approve invoice ' + ($json.inv.invoice_number || $json.appr.invoice_id) + ' – ' + $json.inv.supplier_name }}",
+        "message": "={{ (() => { const a = $json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const facts = '<p><b>' + esc(a.inv.supplier_name) + '</b>, invoice ' + esc(a.inv.invoice_number) + ', ' + Number(a.inv.gross_amount).toFixed(2) + ' ' + esc(a.inv.currency || 'EUR') + ', cost centre ' + esc(a.inv.cost_centre) + (a.inv.skonto_deadline ? ', Skonto until ' + esc(a.inv.skonto_deadline) : '') + '.</p>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px\"><p>Reminder: this invoice has been waiting for your approval (level ' + a.appr.level + ') since ' + String(a.appr.requested_at).slice(0, 16).replace('T', ' ') + '.</p>' + facts + '<p><a href=\"' + a.link + '\" style=\"display:inline-block;padding:12px 28px;margin:0 8px 8px 0;background:#1e7d32;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">Approve</a><a href=\"' + a.reject_link + '\" style=\"display:inline-block;padding:12px 28px;background:#c62828;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">Reject</a></p></div>'; })() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1792,
+        128
+      ],
+      "id": "3e9a815b-fb86-4ecd-acf8-795bb7486686",
+      "name": "Send reminder",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "webhookId": "7c3fe67d-bea7-4c7d-86cb-e804004b88a7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "approvals",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "approval_id": "={{ $('Decide actions').item.json.appr.approval_id }}",
+            "reminder_count": "={{ Number($('Decide actions').item.json.appr.reminder_count || 0) + 1 }}",
+            "last_reminder_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "approval_id"
+          ],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "level",
+              "displayName": "level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver_role",
+              "displayName": "approver_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver_email",
+              "displayName": "approver_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reminder_count",
+              "displayName": "reminder_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated_at",
+              "displayName": "escalated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated_to",
+              "displayName": "escalated_to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        128
+      ],
+      "id": "32da0457-2a95-4ee1-bff3-e9a2642f3e96",
+      "name": "Save reminder",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        128
+      ],
+      "id": "46a311b7-3ad5-4def-9e84-f14a2ed629f2",
+      "name": "Generate reminder log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Decide actions').item.json.appr.invoice_id }}",
+            "event": "REMINDER_SENT",
+            "from_status": "PENDING_APPROVAL",
+            "to_status": "PENDING_APPROVAL",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ 'Reminder to ' + $('Decide actions').item.json.appr.approver_email + ' (level ' + $('Decide actions').item.json.appr.level + '), waiting ' + $('Decide actions').item.json.age_working_days + ' working day(s)' + ($('Decide actions').item.json.skonto_priority ? ', Skonto priority rule' : '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        128
+      ],
+      "id": "41930d13-c51a-43c1-8891-f78c6c951ccc",
+      "name": "Log reminder",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.escalate_to }}",
+        "subject": "={{ 'Escalation: invoice ' + ($json.inv.invoice_number || $json.appr.invoice_id) + ' waits for ' + $json.appr.approver_email }}",
+        "message": "={{ (() => { const a = $json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const facts = '<p><b>' + esc(a.inv.supplier_name) + '</b>, invoice ' + esc(a.inv.invoice_number) + ', ' + Number(a.inv.gross_amount).toFixed(2) + ' ' + esc(a.inv.currency || 'EUR') + ', cost centre ' + esc(a.inv.cost_centre) + (a.inv.skonto_deadline ? ', Skonto until ' + esc(a.inv.skonto_deadline) : '') + '.</p>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px\"><p>For your information: this invoice has been waiting ' + a.age_working_days + ' working days for approval (level ' + a.appr.level + ', ' + esc(a.appr.approver_role) + ') by <b>' + esc(a.appr.approver_email) + '</b>. A reminder was sent.</p>' + facts + '<p>The approval stays with ' + esc(a.appr.approver_email) + '. Please follow up with them.</p></div>'; })() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1792,
+        448
+      ],
+      "id": "fb2a1b19-ff74-4278-85aa-a1ae2b63f371",
+      "name": "Send escalation",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "webhookId": "ee6a212f-114c-4382-89bb-282849021eb7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "approvals",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "approval_id": "={{ $('Decide actions').item.json.appr.approval_id }}",
+            "escalated_at": "={{ $now.toISO() }}",
+            "escalated_to": "={{ $('Decide actions').item.json.escalate_to }}"
+          },
+          "matchingColumns": [
+            "approval_id"
+          ],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "level",
+              "displayName": "level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver_role",
+              "displayName": "approver_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver_email",
+              "displayName": "approver_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reminder_count",
+              "displayName": "reminder_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminder_at",
+              "displayName": "last_reminder_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated_at",
+              "displayName": "escalated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated_to",
+              "displayName": "escalated_to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        448
+      ],
+      "id": "5653a6cc-b273-4ba1-b81b-f540e4acb036",
+      "name": "Save escalation",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        448
+      ],
+      "id": "8695f65a-68c9-4532-b495-2ce6c9a1c43c",
+      "name": "Generate escalation log ID"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA/edit#gid=1047367227"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Decide actions').item.json.appr.invoice_id }}",
+            "event": "ESCALATED",
+            "from_status": "PENDING_APPROVAL",
+            "to_status": "PENDING_APPROVAL",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ 'Escalated to ' + $('Decide actions').item.json.escalate_to + ': waiting for ' + $('Decide actions').item.json.appr.approver_email + ' (level ' + $('Decide actions').item.json.appr.level + ') for ' + $('Decide actions').item.json.age_working_days + ' working day(s). Approval stays with the approver (D-18)' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        448
+      ],
+      "id": "d2656c2f-075f-4d65-b5fc-0a226757cc27",
+      "name": "Log escalation",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Find waiting approvals (US-APR-03)\nRuns every hour (and by hand for tests). Reads config, invoices and the `PENDING` rows of `approvals`: 3 reads per run (D-60).\n**`minutes_per_working_day`**: 0 = real working days (Mon–Fri, no public holidays in v1). For a demo set e.g. 2: then one \"working day\" is 2 minutes and the Skonto 4-hour rule is 1 minute.\nRules from config: reminder after 1 working day, escalation after 2; Skonto deadline within 3 working days → first reminder after 4 working hours.",
+        "height": 560,
+        "width": 1600
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "d98b6076-0b0d-4096-a898-a92d624726c9",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2a. Reminder (once per request)\nSame buttons as the original email. `reminder_count` + 1, `REMINDER_SENT` in the audit log.",
+        "height": 400,
+        "width": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        -64
+      ],
+      "id": "515eb412-653d-4486-afd1-20d42fdf52be",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 2b. Escalation (once per request)\nTo the Head of Finance, or to AP when the Head of Finance is the one waiting. The approval stays with the approver (D-18). `ESCALATED` in the audit log.",
+        "height": 340,
+        "width": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        352
+      ],
+      "id": "825bde85-88d9-443f-b540-71f861ef86dd",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Set run settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (test)": {
+      "main": [
+        [
+          {
+            "node": "Set run settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set run settings": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get config": {
+      "main": [
+        [
+          {
+            "node": "Get invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoices": {
+      "main": [
+        [
+          {
+            "node": "Get pending approvals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get pending approvals": {
+      "main": [
+        [
+          {
+            "node": "Check timing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check timing": {
+      "main": [
+        [
+          {
+            "node": "Decide actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide actions": {
+      "main": [
+        [
+          {
+            "node": "Reminder due?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Escalation due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder due?": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Save reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save reminder": {
+      "main": [
+        [
+          {
+            "node": "Generate reminder log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate reminder log ID": {
+      "main": [
+        [
+          {
+            "node": "Log reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalation due?": {
+      "main": [
+        [
+          {
+            "node": "Send escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send escalation": {
+      "main": [
+        [
+          {
+            "node": "Save escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save escalation": {
+      "main": [
+        [
+          {
+            "node": "Generate escalation log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate escalation log ID": {
+      "main": [
+        [
+          {
+            "node": "Log escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "db9679eb-c102-47de-8c63-75a4ef116c26",
+  "meta": null,
+  "id": "QeHIMFSmjpgk84wN",
+  "tags": []
+}

@@ -2469,7 +2469,7 @@
           "convertFieldsToString": true
         },
         "options": {
-          "waitForSubWorkflow": false
+          "waitForSubWorkflow": true
         }
       },
       "type": "n8n-nodes-base.executeWorkflow",
@@ -2479,7 +2479,8 @@
         -784
       ],
       "id": "dd7bc1e5-bb46-43a2-99cf-9ca110b7ae48",
-      "name": "Validate invoice"
+      "name": "Validate invoice",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -2514,7 +2515,7 @@
           "convertFieldsToString": true
         },
         "options": {
-          "waitForSubWorkflow": false
+          "waitForSubWorkflow": true
         }
       },
       "type": "n8n-nodes-base.executeWorkflow",
@@ -2524,7 +2525,8 @@
         -592
       ],
       "id": "c1fd6ada-ee8f-44f1-91d9-a44d6b882492",
-      "name": "Notify AP"
+      "name": "Notify AP",
+      "onError": "continueRegularOutput"
     }
   ],
   "pinData": {},
@@ -2985,16 +2987,15 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "4c8e0653-10bb-4745-81b0-9f771669b0df",
+  "versionId": "7c904455-522a-47a5-8d77-5677b4e61e6b",
   "meta": {
     "templateCredsSetupCompleted": true
   },
-  "nodeGroups": [],
   "id": "QwdGpaOj0K4VSQXJ",
   "tags": []
 }
