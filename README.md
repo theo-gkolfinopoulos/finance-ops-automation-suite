@@ -65,6 +65,7 @@ flowchart TD
   RM[Remind and escalate<br/>hourly] -.-> A
   A --> D[Approve / Reject forms]
   D --> R([Ready for payment])
+  R ~~~ OPS
 
   subgraph OPS [Data and operations]
     S[(Google Sheets<br/>register, approvals, audit log)]
