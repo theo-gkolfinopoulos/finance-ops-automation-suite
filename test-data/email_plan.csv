@@ -56,9 +56,9 @@ email_no,send_order,to,subject,attachments,set,case_ids,note
 55,55,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-13297,Rechnung_RE-2026-13297.pdf,A,A55,
 56,56,finops.theo.demo+invoices@gmail.com,Rechnung 2026-017,Rechnung_2026-017.pdf,A,A56,
 57,57,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-13201,Rechnung_RE-2026-13201.pdf,A,A57,
-58,58,finops.theo.demo+invoices@gmail.com,Rechnung (Scan),Scan_A58_20261014.pdf,A,A58,
-59,59,finops.theo.demo+invoices@gmail.com,Rechnung (Scan),Scan_A59_20261011.pdf,A,A59,
-60,60,finops.theo.demo+invoices@gmail.com,Rechnung (Scan),Scan_A60_20261011.pdf,A,A60,
+58,58,finops.theo.demo+invoices@gmail.com,Rechnung (Scan),Scan_A58_20261207.pdf,A,A58,
+59,59,finops.theo.demo+invoices@gmail.com,Rechnung (Scan),Scan_A59_20261204.pdf,A,A59,
+60,60,finops.theo.demo+invoices@gmail.com,Rechnung (Scan),Scan_A60_20261204.pdf,A,A60,
 61,61,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-12639,Rechnung_RE-2026-12639.pdf,B,B01,
 62,62,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-15323,Rechnung_RE-2026-15323.pdf,B,B02,
 63,63,finops.theo.demo+invoices@gmail.com,Rechnung 112/2026,Rechnung_112-2026.pdf,B,B03,
@@ -82,8 +82,8 @@ email_no,send_order,to,subject,attachments,set,case_ids,note
 81,81,finops.theo.demo+invoices@gmail.com,Zahlungserinnerung RE-2026-16131,Rechnung_RE-2026-16131_Kopie.pdf,B,B19b,Reminder with a PDF copy
 82,82,finops.theo.demo+invoices@gmail.com,Rechnung 4471,Rechnung_2026_4471.pdf,B,B21,
 83,83,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-19004,RE-2026-19004.xml,B,B22,
-84,84,finops.theo.demo+invoices@gmail.com,Rechnung Dachdecker (gescannt),Scan_B23_20261010.pdf,B,B23,
-85,85,finops.theo.demo+invoices@gmail.com,Foto Rechnung Baustelle,IMG_20261009_542937.jpg,B,B24,"JPG only, no PDF or XML"
+84,84,finops.theo.demo+invoices@gmail.com,Rechnung Dachdecker (gescannt),Scan_B23_20261203.pdf,B,B23,
+85,85,finops.theo.demo+invoices@gmail.com,Foto Rechnung Baustelle,IMG_20261202_542937.jpg,B,B24,"JPG only, no PDF or XML"
 86,86,finops.theo.demo+invoices@gmail.com,Rechnungen Bürowelt Oktober,Rechnung_RE-2026-16289.pdf;Rechnung_RE-2026-15417.pdf,B,B25a;B25b,Two invoices in one email
 87,87,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-16778,Rechnung_RE-2026-16778.pdf,B,B26,
 88,88,finops.theo.demo+invoices@gmail.com,Rechnung RE-2026-11113,Rechnung_RE-2026-11113.pdf,B,B27,
