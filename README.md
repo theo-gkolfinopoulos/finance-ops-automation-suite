@@ -50,32 +50,32 @@ Analysis, requirements and business case: [docs/ba/](docs/ba/)
 ## Architecture
 
 ```mermaid
-flowchart LR
-  subgraph IN[Intake]
-    G[Gmail +invoices] --> C[Capture invoices<br/>fingerprint, Drive, register]
-    C --> P{Parse invoice}
-    P -- XRechnung XML --> X[UBL mapping<br/>no AI]
-    P -- PDF --> L[Gemini<br/>JSON schema]
-    P -- scan / corrupt --> U[UNSUPPORTED_FORMAT]
-    X --> V[Validate invoice<br/>BR-01…BR-14]
-    L --> V
-    V -. new supplier .-> VIES[VIES VAT check]
-  end
-  V -- exception --> N[Notify AP<br/>all reasons] --> F[Correction form]
-  U --> N
-  V -- clean --> A[Request approval<br/>1–3 levels by amount]
-  A --> D[Record decision<br/>Approve / Reject forms] --> R[READY_FOR_PAYMENT]
+flowchart TD
+  G[Gmail inbox +invoices] --> C[Capture invoices<br/>file hash, duplicate check, Drive]
+  C --> P{Parse invoice}
+  P -->|XRechnung XML| X[UBL mapping<br/>no AI]
+  P -->|PDF| L[Gemini extraction<br/>fixed JSON schema]
+  P -->|scan or corrupt file| N
+  X --> V[Validate invoice<br/>14 business rules]
+  L --> V
+  V -.->|new supplier| VIES[EU VIES<br/>VAT ID check]
+  V -->|exception| N[Notify AP<br/>all reasons in one email]
+  N --> F[Correction form<br/>release or reject]
+  V -->|clean| A[Request approval<br/>1 to 3 levels by amount]
   RM[Remind and escalate<br/>hourly] -.-> A
-  subgraph DATA[Google Sheets]
-    S[(invoices · approvals · suppliers<br/>cost_centres · audit_log · config)]
+  A --> D[Approve / Reject forms]
+  D --> R([Ready for payment])
+
+  subgraph OPS [Data and operations]
+    S[(Google Sheets<br/>register, approvals, audit log)]
+    E[Error workflow<br/>and watchdog] -.-> S
+    S --> T[Telegram assistant<br/>read-only AI agent]
+    S --> K[Weekly KPI email]
+    S --> DS[Dashboard]
   end
-  C & V & D & F --> S
-  S --> T[Telegram assistant<br/>read-only AI agent]
-  S --> K[Weekly KPI email]
-  S --> DS[Dashboard]
-  E[Handle errors<br/>every workflow] -.-> S
-  W[Watchdog<br/>stuck invoices] -.-> S
 ```
+
+Every step writes its status change to the register and the append-only audit log, so the lines to Google Sheets are left out of the diagram.
 
 **Design principles**
 - **AI only where it adds value.** XML is parsed exactly. The LLM only copies printed values from PDFs, and every derived value (VAT treatment, due date, Skonto, credit note sign) is calculated by deterministic nodes ([D-09](docs/decisions-log.md), D-54).
