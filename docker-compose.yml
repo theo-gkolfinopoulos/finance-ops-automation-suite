@@ -1,4 +1,4 @@
-services:
+﻿services:
   n8n:
     image: docker.n8n.io/n8nio/n8n:2.43.4
     container_name: n8n
@@ -11,9 +11,23 @@ services:
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - N8N_DIAGNOSTICS_ENABLED=false
+      - WEBHOOK_URL=https://${NGROK_DOMAIN}/
+      - N8N_PROXY_HOPS=1
     volumes:
       - n8n_data:/home/node/.n8n
       - ./test-data:/home/node/.n8n-files/test-data:ro
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: ngrok
+    restart: unless-stopped
+    depends_on:
+      - n8n
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    command: http n8n:5678 --url=https://${NGROK_DOMAIN} --traffic-policy-file=/etc/ngrok/traffic-policy.yml
+    volumes:
+      - ./ngrok/traffic-policy.yml:/etc/ngrok/traffic-policy.yml:ro
 
 volumes:
   n8n_data:
