@@ -319,11 +319,11 @@
         960,
         128
       ],
-      "id": "e8d9aa3f-d510-4bed-b2a6-968009f8a166",
       "name": "Find earlier notifications",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
       "alwaysOutputData": true,
+      "id": "e8d9aa3f-d510-4bed-b2a6-968009f8a166",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "o5gpmhitRYsogxQi",
@@ -355,12 +355,12 @@
         1184,
         128
       ],
-      "id": "454827bd-16fb-45f7-a6e8-e853fc4af3f0",
       "name": "Get config",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
       "alwaysOutputData": true,
       "executeOnce": true,
+      "id": "454827bd-16fb-45f7-a6e8-e853fc4af3f0",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "o5gpmhitRYsogxQi",
@@ -379,14 +379,14 @@
           },
           "conditions": [
             {
-              "id": "d4381266-7a87-4043-9744-acbfd183b326",
               "leftValue": "={{ !$('Find earlier notifications').all().some(r => r.json.event === 'EXCEPTION_NOTIFIED' && String(r.json.details) === String($('Get invoice record').first().json.reason_codes)) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
                 "operation": "true",
                 "singleValue": true
-              }
+              },
+              "id": "d4381266-7a87-4043-9744-acbfd183b326"
             }
           ],
           "combinator": "and"
@@ -399,9 +399,9 @@
         1408,
         128
       ],
-      "id": "4fd8a82f-2566-4f1b-aa18-d543c919db90",
       "name": "Not yet notified?",
-      "executeOnce": true
+      "executeOnce": true,
+      "id": "4fd8a82f-2566-4f1b-aa18-d543c919db90"
     },
     {
       "parameters": {
@@ -447,14 +447,13 @@
         1632,
         128
       ],
-      "id": "22bd41b4-0c20-4c20-96d7-94b391728dc3",
-      "name": "Build exception email"
+      "name": "Build exception email",
+      "id": "22bd41b4-0c20-4c20-96d7-94b391728dc3"
     },
     {
       "parameters": {
         "sendTo": "={{ $json.to }}",
         "subject": "={{ $json.subject }}",
-        "emailType": "html",
         "message": "={{ $json.html }}",
         "options": {
           "appendAttribution": false
@@ -466,10 +465,10 @@
         1856,
         128
       ],
-      "id": "fd22f0ef-9453-46da-9114-6c1b12e824bc",
       "name": "Send exception email",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
+      "id": "fd22f0ef-9453-46da-9114-6c1b12e824bc",
       "webhookId": "9b85579f-b1e1-45a2-aa04-442528ec18f6",
       "credentials": {
         "gmailOAuth2": {
@@ -490,8 +489,8 @@
         -32,
         48
       ],
-      "id": "f287d787-c297-459c-b611-3ab86c2c0269",
-      "name": "Sticky Note"
+      "name": "Sticky Note",
+      "id": "f287d787-c297-459c-b611-3ab86c2c0269"
     },
     {
       "parameters": {
@@ -505,8 +504,8 @@
         912,
         -32
       ],
-      "id": "271aedff-8003-4f55-876c-24573a42ff25",
-      "name": "Sticky Note1"
+      "name": "Sticky Note1",
+      "id": "271aedff-8003-4f55-876c-24573a42ff25"
     },
     {
       "parameters": {
@@ -520,8 +519,8 @@
         1600,
         -32
       ],
-      "id": "d218e075-b2f8-40ab-904a-1c8d5d7b1b4f",
-      "name": "Sticky Note2"
+      "name": "Sticky Note2",
+      "id": "d218e075-b2f8-40ab-904a-1c8d5d7b1b4f"
     }
   ],
   "pinData": {},
@@ -647,10 +646,11 @@
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
   "versionId": "8d039399-1390-47b9-940e-01839d34bb93",
-  "meta": null,
+  "meta": {},
   "id": "Z2OLKqhOZAhyg47r",
   "tags": []
 }

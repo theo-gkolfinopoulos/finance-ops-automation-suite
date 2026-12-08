@@ -1,0 +1,629 @@
+{
+  "name": "FinOps – Monitoring – Watchdog stuck invoices",
+  "nodes": [
+    {
+      "id": "f1823994-ec60-4a49-9a38-ac1c1921d947",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cbd0fe10-f918-40b4-a9d2-6f9362fa9deb",
+      "name": "Run now (test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1cf054c2-4c28-41d5-a838-1431ab6899e8",
+      "name": "Get config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "745d152b-2dbe-46cd-907c-37b82a134177",
+      "name": "Get invoices",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "8a908d2e-0e5e-4286-80a0-35286b18b29b",
+      "name": "Get earlier stuck alerts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "event",
+              "lookupValue": "STUCK_ALERTED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "6551d35b-5f9a-4cba-8826-9414ad0f2643",
+      "name": "Find stuck invoices",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        300
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ffa5af79-8160-44d2-ba27-726fc405a57f",
+              "name": "limit_minutes",
+              "value": "={{ Number(Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])).stuck_alert_minutes || 30) }}",
+              "type": "number"
+            },
+            {
+              "id": "a64ccb0d-d5db-491a-baa4-e30c615b7e9c",
+              "name": "stuck",
+              "value": "={{ (() => { const limit = Number(Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])).stuck_alert_minutes || 30); const alerted = new Set($('Get earlier stuck alerts').all().map(r => r.json.invoice_id + '|' + r.json.from_status)); const now = $now.toMillis(); return $('Get invoices').all().map(r => r.json).filter(i => ['RECEIVED', 'PARSED', 'VALIDATED'].includes(i.status)).map(i => ({ invoice_id: i.invoice_id, status: i.status, since: i.last_updated_at || i.received_at, supplier_name: i.supplier_name || '', invoice_number: i.invoice_number || '', file_name: i.file_name || '', minutes: Math.round((now - DateTime.fromISO(i.last_updated_at || i.received_at).toMillis()) / 60000) })).filter(i => i.minutes > limit && !alerted.has(i.invoice_id + '|' + i.status)); })() }}",
+              "type": "array"
+            },
+            {
+              "id": "7d91ed20-86a2-4e34-a9b5-59092f95ad55",
+              "name": "alert_to",
+              "value": "={{ Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])).ops_alert_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "28accc82-48c6-4529-957b-3ace93793f4d",
+      "name": "Anything stuck?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b7a1009b-df91-41bb-9d44-64b2be36a91f",
+              "leftValue": "={{ $json.stuck.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "268b536a-a256-4641-a856-a81164002070",
+      "name": "Build watchdog email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af750ab0-0222-4b35-8ae6-808589e328e1",
+              "name": "to",
+              "value": "={{ $json.alert_to }}",
+              "type": "string"
+            },
+            {
+              "id": "12291fb8-2f03-48c1-91a9-fcd6121fbdfb",
+              "name": "subject",
+              "value": "=[FinOps watchdog] {{ $json.stuck.length }} invoice(s) stuck for more than {{ $json.limit_minutes }} minutes",
+              "type": "string"
+            },
+            {
+              "id": "80c0e14a-0dd4-46b7-af1d-fc08c010845d",
+              "name": "html",
+              "value": "={{ '<p>These invoices have not moved on for more than ' + $json.limit_minutes + ' minutes. A workflow probably stopped without an error alert, or a call to a sub-workflow failed.</p><table style=\"font-family:Arial,sans-serif;font-size:14px;border-collapse:collapse\"><tr><th align=\"left\" style=\"padding:4px 12px 4px 0\">Invoice</th><th align=\"left\" style=\"padding:4px 12px 4px 0\">Status</th><th align=\"left\" style=\"padding:4px 12px 4px 0\">Minutes</th><th align=\"left\" style=\"padding:4px 12px 4px 0\">Supplier / file</th></tr>' + $json.stuck.map(i => '<tr><td style=\"padding:4px 12px 4px 0\">' + i.invoice_id + '</td><td style=\"padding:4px 12px 4px 0\">' + i.status + '</td><td style=\"padding:4px 12px 4px 0\">' + i.minutes + '</td><td style=\"padding:4px 12px 4px 0\">' + (i.supplier_name || i.file_name) + (i.invoice_number ? ' – ' + i.invoice_number : '') + '</td></tr>').join('') + '</table><p>To recover: open the invoice in the sheet, check the Executions list for the step after its status, and retry that execution. Each invoice is alerted once per status.</p>' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1882a5e2-2c04-434a-8852-52689bfd5d4a",
+      "name": "Send watchdog email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1568,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "e7452e50-a5f4-4610-becc-15fb00ece8e9"
+    },
+    {
+      "id": "ef6d150f-6053-4cb0-8443-60ef2e27bc58",
+      "name": "One item per invoice",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        200
+      ],
+      "parameters": {
+        "fieldToSplitOut": "stuck",
+        "options": {}
+      }
+    },
+    {
+      "id": "4c2f8401-3399-41ed-adcc-dee693c06816",
+      "name": "Generate log ID",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        200
+      ],
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      }
+    },
+    {
+      "id": "13dadde4-7d2d-4e9a-b7fa-e7d755702a34",
+      "name": "Log stuck alert",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        200
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $json.invoice_id }}",
+            "event": "STUCK_ALERTED",
+            "from_status": "={{ $json.status }}",
+            "to_status": "={{ $json.status }}",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "=No progress for {{ $json.minutes }} minutes (since {{ $json.since }})"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dce8f3bc-374e-4a15-99a3-c5c45cb8eac4",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -40
+      ],
+      "parameters": {
+        "width": 1140,
+        "height": 600,
+        "content": "## 1. Find stuck invoices (US-MON-01)\nThe error workflow only sees executions that **fail**. This watchdog catches the silent cases: an invoice that stays in `RECEIVED`, `PARSED` or `VALIDATED` longer than `stuck_alert_minutes` (config, default 30) because a step never ran. Three reads per run (config, invoices, earlier alerts), each once. `PENDING_APPROVAL` is not checked here: reminders and escalation cover it (US-APR-03)."
+      }
+    },
+    {
+      "id": "cf2f41aa-caef-4c01-b9d6-63cf5b5d2ace",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -40
+      ],
+      "parameters": {
+        "width": 1540,
+        "height": 600,
+        "content": "## 2. Alert once, then log (NFR-01)\nOne summary email to `ops_alert_email` per run, only when something is stuck. Then one `STUCK_ALERTED` row per invoice in `audit_log`, with the status in `from_status`. That row is the memory: the same invoice in the same status is never alerted twice; if it moves on and gets stuck again in a later status, it is alerted again. Email first, log second: if logging fails, the next run alerts again rather than staying silent."
+      }
+    },
+    {
+      "id": "c2c2cdc8-1d3b-4e2f-ab21-69106b853f8c",
+      "name": "Take stuck list",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "65956ed2-864b-4e93-8d0f-1b4f6781e2cc",
+              "name": "stuck",
+              "value": "={{ $('Find stuck invoices').first().json.stuck }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (test)": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get config": {
+      "main": [
+        [
+          {
+            "node": "Get invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoices": {
+      "main": [
+        [
+          {
+            "node": "Get earlier stuck alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get earlier stuck alerts": {
+      "main": [
+        [
+          {
+            "node": "Find stuck invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find stuck invoices": {
+      "main": [
+        [
+          {
+            "node": "Anything stuck?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything stuck?": {
+      "main": [
+        [
+          {
+            "node": "Build watchdog email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build watchdog email": {
+      "main": [
+        [
+          {
+            "node": "Send watchdog email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send watchdog email": {
+      "main": [
+        [
+          {
+            "node": "Take stuck list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per invoice": {
+      "main": [
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log stuck alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take stuck list": {
+      "main": [
+        [
+          {
+            "node": "One item per invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
+  },
+  "versionId": "d2916e38-c0ec-453d-af7a-6b2a173df450",
+  "meta": {},
+  "id": "cEZTUdFbnFb93mQs",
+  "tags": []
+}

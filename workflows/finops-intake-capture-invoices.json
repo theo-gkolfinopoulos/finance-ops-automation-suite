@@ -2060,7 +2060,7 @@
           "convertFieldsToString": true
         },
         "options": {
-          "waitForSubWorkflow": false
+          "waitForSubWorkflow": true
         }
       },
       "type": "n8n-nodes-base.executeWorkflow",
@@ -2070,7 +2070,37 @@
         112
       ],
       "id": "330cc6aa-4940-434e-a300-a5eecc1069c3",
-      "name": "Parse invoice"
+      "name": "Parse invoice",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5104,
+        112
+      ],
+      "id": "5b0f6f6e-2f0a-4d7e-9a43-6c1d2b7e8a01",
+      "name": "Pause for Sheets quota",
+      "webhookId": "0c9d7a52-61b4-4a8e-b3f2-9e5d1c3a7b10"
+    },
+    {
+      "parameters": {
+        "content": "## Throttle (D-63)\nParse runs **one file at a time** (wait for the sub-workflow) and pauses 15 s before the next file. One invoice uses about 20 Google Sheets reads across parse, validate, approval and notification; the API allows 60 per minute (D-60). A failed parse does not stop the loop (continue on error); the error stays in the parse execution.",
+        "height": 320,
+        "width": 520
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4816,
+        -240
+      ],
+      "id": "8e2a4c71-3b5d-4f60-9a1e-7d3c5b2a9f44",
+      "name": "Sticky Note Throttle"
     }
   ],
   "pinData": {},
@@ -2431,6 +2461,17 @@
       "main": [
         [
           {
+            "node": "Pause for Sheets quota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause for Sheets quota": {
+      "main": [
+        [
+          {
             "node": "Loop over files",
             "type": "main",
             "index": 0
@@ -2439,17 +2480,16 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "72942129-8dde-4975-8e9f-23d3f13411ac",
+  "versionId": "4b773be3-5be4-429d-a648-1b98c6b8d812",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+    "templateCredsSetupCompleted": true
   },
-  "nodeGroups": [],
   "id": "rO8aXvUJd7xBvhAF",
   "tags": []
 }

@@ -741,17 +741,17 @@
         960,
         128
       ],
-      "id": "db8a9a1f-07e5-454e-9fdf-d7dec9c7d136",
       "name": "Get config",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "id": "db8a9a1f-07e5-454e-9fdf-d7dec9c7d136",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "o5gpmhitRYsogxQi",
           "name": "Google Sheets – finops demo"
         }
-      },
-      "alwaysOutputData": true
+      }
     },
     {
       "parameters": {
@@ -775,18 +775,18 @@
         1184,
         128
       ],
-      "id": "b7db7a89-d980-44d4-8905-0088395a58e1",
       "name": "Get suppliers",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "id": "b7db7a89-d980-44d4-8905-0088395a58e1",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "o5gpmhitRYsogxQi",
           "name": "Google Sheets – finops demo"
         }
-      },
-      "alwaysOutputData": true,
-      "executeOnce": true
+      }
     },
     {
       "parameters": {
@@ -820,18 +820,18 @@
         1408,
         128
       ],
-      "id": "407aef72-027a-4eaf-82ed-794fb2f21846",
       "name": "Find same invoice number",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "id": "407aef72-027a-4eaf-82ed-794fb2f21846",
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "o5gpmhitRYsogxQi",
           "name": "Google Sheets – finops demo"
         }
-      },
-      "alwaysOutputData": true,
-      "executeOnce": true
+      }
     },
     {
       "parameters": {
@@ -871,9 +871,9 @@
         1696,
         128
       ],
-      "id": "cf1af33c-3d12-41a7-9af1-91702e76e243",
       "name": "Collect look-ups",
-      "executeOnce": true
+      "executeOnce": true,
+      "id": "cf1af33c-3d12-41a7-9af1-91702e76e243"
     },
     {
       "parameters": {
@@ -940,8 +940,8 @@
         2592,
         128
       ],
-      "id": "d1cb7eae-6bc9-4141-9c53-955f9b0914ee",
-      "name": "Prepare values"
+      "name": "Prepare values",
+      "id": "d1cb7eae-6bc9-4141-9c53-955f9b0914ee"
     },
     {
       "parameters": {
@@ -1012,8 +1012,8 @@
         2816,
         128
       ],
-      "id": "50f4a12a-f70d-4411-b51b-b0a19c2174d1",
-      "name": "Check business rules"
+      "name": "Check business rules",
+      "id": "50f4a12a-f70d-4411-b51b-b0a19c2174d1"
     },
     {
       "parameters": {
@@ -1090,8 +1090,8 @@
         3040,
         128
       ],
-      "id": "ae0e7d5e-40c6-47c8-8509-ad5202df21d0",
-      "name": "Set validation result"
+      "name": "Set validation result",
+      "id": "ae0e7d5e-40c6-47c8-8509-ad5202df21d0"
     },
     {
       "parameters": {
@@ -1105,8 +1105,8 @@
         -32,
         48
       ],
-      "id": "0649d664-0163-426b-9e1d-00bb7ead5609",
-      "name": "Sticky Note"
+      "name": "Sticky Note",
+      "id": "0649d664-0163-426b-9e1d-00bb7ead5609"
     },
     {
       "parameters": {
@@ -1120,8 +1120,8 @@
         912,
         -32
       ],
-      "id": "1eefcbb5-f65e-4d10-99cc-7a6834115e93",
-      "name": "Sticky Note1"
+      "name": "Sticky Note1",
+      "id": "1eefcbb5-f65e-4d10-99cc-7a6834115e93"
     },
     {
       "parameters": {
@@ -1135,8 +1135,8 @@
         1648,
         -96
       ],
-      "id": "f28cde2d-9aa7-47fa-a787-8e10cf0cdce8",
-      "name": "Sticky Note2"
+      "name": "Sticky Note2",
+      "id": "f28cde2d-9aa7-47fa-a787-8e10cf0cdce8"
     },
     {
       "parameters": {
@@ -1150,8 +1150,8 @@
         3056,
         -32
       ],
-      "id": "334b72b0-b442-457e-a5f1-e09b164aab1d",
-      "name": "Sticky Note3"
+      "name": "Sticky Note3",
+      "id": "334b72b0-b442-457e-a5f1-e09b164aab1d"
     },
     {
       "parameters": {
@@ -1617,17 +1617,6 @@
         ]
       ]
     },
-    "Log validation result": {
-      "main": [
-        [
-          {
-            "node": "Is exception?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Is exception?": {
       "main": [
         [
@@ -1640,6 +1629,17 @@
         [
           {
             "node": "Request approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log validation result": {
+      "main": [
+        [
+          {
+            "node": "Is exception?",
             "type": "main",
             "index": 0
           }
@@ -1690,10 +1690,11 @@
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
   "versionId": "ca5ed318-3de3-4c15-9dd4-2ef68278366f",
-  "meta": null,
+  "meta": {},
   "id": "OoHBaygpsFjEdhL4",
   "tags": []
 }

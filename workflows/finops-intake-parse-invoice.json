@@ -1354,8 +1354,8 @@
             {
               "id": "5b0d7c1e-2f43-4a51-9d8e-0c6f2a7b9e11",
               "name": "due_date",
-              "value": "={{ $json.due_date || ((m => m ? DateTime.fromISO($json.invoice_date).plus({ days: Number(m[1]) }).toISODate() : '')($json.payment_terms_note.match(/innerhalb von (\\d+) Tagen/i))) }}",
-              "type": "string"
+              "type": "string",
+              "value": "={{ $json.due_date || ((m => m ? DateTime.fromISO($json.invoice_date).plus({ days: Number(m[1]) }).toISODate() : '')($json.payment_terms_note.match(/innerhalb von (\\d+) Tagen/i))) }}"
             },
             {
               "id": "8c29543f-79c5-46d8-9cc8-f8340ac92bfe",
@@ -2946,17 +2946,6 @@
         ]
       ]
     },
-    "Log parse status change": {
-      "main": [
-        [
-          {
-            "node": "Parsed cleanly?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Parsed cleanly?": {
       "main": [
         [
@@ -2969,6 +2958,17 @@
         [
           {
             "node": "Notify AP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log parse status change": {
+      "main": [
+        [
+          {
+            "node": "Parsed cleanly?",
             "type": "main",
             "index": 0
           }
@@ -2990,7 +2990,8 @@
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
   "versionId": "7c904455-522a-47a5-8d77-5677b4e61e6b",
   "meta": {

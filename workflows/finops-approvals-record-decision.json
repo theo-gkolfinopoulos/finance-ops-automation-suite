@@ -2509,10 +2509,11 @@
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
   "versionId": "97f73b37-6fc2-40e9-beca-ed4ee5f3c423",
-  "meta": null,
+  "meta": {},
   "id": "cBdpY7KM1PEM5JFf",
   "tags": []
 }

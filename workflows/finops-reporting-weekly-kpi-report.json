@@ -1,0 +1,350 @@
+{
+  "name": "FinOps – Reporting – Weekly KPI report",
+  "nodes": [
+    {
+      "id": "c7a27214-3b7a-4177-9efb-92f1a55596d8",
+      "name": "Every Monday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "93e6b309-6c03-4c7a-a58b-248cf3084990",
+      "name": "Run now (test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "235f7eda-57f2-444d-b86f-caff1855c3b5",
+      "name": "Get config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "be47eb25-9b42-49a1-b495-71d0dee79842",
+      "name": "Get invoices",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "54b79f4f-11d3-412f-9a8b-6e62b21c9808",
+      "name": "Get audit log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "c6945769-2b34-4000-8afd-e8949019cd3b",
+      "name": "Calculate KPIs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        300
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fbfbf785-9c35-430b-a018-d6081e5d29d2",
+              "name": "kpi",
+              "value": "={{ (() => {\n  const cfg = Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value]));\n  const now = $now;\n  const from = now.minus({ days: 7 });\n  const ts = s => s ? DateTime.fromISO(String(s)) : null;\n  const inWin = d => !!d && d.isValid && d >= from && d <= now;\n  const num = v => Number(v || 0);\n  const inv = $('Get invoices').all().map(r => r.json).filter(i => i.invoice_id);\n  const audit = $('Get audit log').all().map(r => r.json).filter(a => a.event);\n  const recv = inv.filter(i => inWin(ts(i.received_at)));\n  const real = recv.filter(i => i.status !== 'DUPLICATE');\n  const everExc = new Set(audit.filter(a => a.to_status === 'EXCEPTION').map(a => a.invoice_id));\n  const done = real.filter(i => !['RECEIVED', 'PARSED', 'ERROR'].includes(i.status));\n  const stp = done.filter(i => i.status !== 'EXCEPTION' && !everExc.has(i.invoice_id));\n  const recMap = Object.fromEntries(inv.map(i => [i.invoice_id, i.received_at]));\n  const ready = audit.filter(a => a.to_status === 'READY_FOR_PAYMENT' && inWin(ts(a.timestamp)));\n  const hours = ready.map(a => (ts(a.timestamp).toMillis() - ts(recMap[a.invoice_id]).toMillis()) / 3600000).filter(h => h >= 0).sort((x, y) => x - y);\n  const mid = Math.floor(hours.length / 2);\n  const median = hours.length === 0 ? null : (hours.length % 2 ? hours[mid] : (hours[mid - 1] + hours[mid]) / 2);\n  const openExc = inv.filter(i => i.status === 'EXCEPTION');\n  const reasons = {};\n  openExc.forEach(i => String(i.reason_codes || '').split(',').filter(Boolean).forEach(c => { reasons[c] = (reasons[c] || 0) + 1; }));\n  const pending = inv.filter(i => i.status === 'PENDING_APPROVAL');\n  const oldest = pending.length ? Math.max(...pending.map(i => now.diff(ts(i.last_updated_at || i.received_at), 'days').days)) : 0;\n  const payable = inv.filter(i => i.status === 'READY_FOR_PAYMENT');\n  const today = now.toISODate();\n  const soon = now.plus({ days: 7 }).toISODate();\n  const skontoOpen = inv.filter(i => ['VALIDATED', 'PENDING_APPROVAL', 'APPROVED', 'READY_FOR_PAYMENT'].includes(i.status) && i.skonto_deadline && String(i.skonto_deadline) >= today);\n  const xml = real.filter(i => i.format === 'XRECHNUNG').length;\n  const pdf = real.filter(i => i.format === 'PDF').length;\n  return {\n    period_from: from.toISODate(),\n    period_to: today,\n    received: real.length,\n    duplicates: recv.length - real.length,\n    xml: xml,\n    pdf: pdf,\n    other: real.length - xml - pdf,\n    processed: done.length,\n    straight_through: stp.length,\n    stp_rate: done.length ? Math.round(stp.length / done.length * 100) : null,\n    ready_count: ready.length,\n    median_hours: median === null ? null : Math.round(median * 10) / 10,\n    open_exceptions: openExc.length,\n    top_reasons: Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(e => e[0] + ' (' + e[1] + ')').join(', '),\n    pending: pending.length,\n    oldest_pending_days: Math.round(oldest * 10) / 10,\n    payable_count: payable.length,\n    payable_eur: Math.round(payable.filter(i => (i.currency || 'EUR') === 'EUR').reduce((s, i) => s + num(i.gross_amount), 0) * 100) / 100,\n    skonto_open_eur: Math.round(skontoOpen.reduce((s, i) => s + num(i.skonto_amount), 0) * 100) / 100,\n    skonto_open_count: skontoOpen.length,\n    skonto_due_7d: skontoOpen.filter(i => String(i.skonto_deadline) <= soon).length,\n    errors: audit.filter(a => a.event === 'ERROR_RAISED' && inWin(ts(a.timestamp))).length,\n    stuck_alerts: audit.filter(a => a.event === 'STUCK_ALERTED' && inWin(ts(a.timestamp))).length,\n    llm_tokens: real.reduce((s, i) => s + num(i.llm_tokens), 0),\n    to: [cfg.head_of_finance_email, cfg.ap_team_email].filter(Boolean).join(',')\n  };\n})() }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "789e7341-84bf-43bd-8197-c502880a1641",
+      "name": "Build KPI email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2d9a4faa-26bb-4a33-9622-69620666da5a",
+              "name": "to",
+              "value": "={{ $json.kpi.to }}",
+              "type": "string"
+            },
+            {
+              "id": "f9cfea67-a58f-4d99-8453-4e23a34bfc0a",
+              "name": "subject",
+              "value": "=[FinOps weekly] {{ $json.kpi.period_from }} to {{ $json.kpi.period_to }}: {{ $json.kpi.received }} invoices, straight-through {{ $json.kpi.stp_rate === null ? 'n/a' : $json.kpi.stp_rate + ' %' }}, {{ $json.kpi.open_exceptions }} open exceptions",
+              "type": "string"
+            },
+            {
+              "id": "f604e6db-5ec3-4f4a-96ea-67180aa546ee",
+              "name": "html",
+              "value": "={{ (k => {\n  const row = (label, value, note) => '<tr><td style=\"padding:5px 16px 5px 0;color:#555\">' + label + '</td><td style=\"padding:5px 16px 5px 0;font-weight:bold\">' + value + '</td><td style=\"padding:5px 0;color:#888\">' + (note || '') + '</td></tr>';\n  const head = t => '<tr><td colspan=\"3\" style=\"padding:14px 0 4px 0;font-weight:bold;border-bottom:1px solid #ddd\">' + t + '</td></tr>';\n  const eur = n => n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';\n  return '<p>Weekly Finance Ops report for <b>' + k.period_from + '</b> to <b>' + k.period_to + '</b> (last 7 days). All figures are read from the AP sheet and the audit log.</p>'\n    + '<table style=\"font-family:Arial,sans-serif;font-size:14px;border-collapse:collapse\">'\n    + head('Intake')\n    + row('Invoices received', k.received, k.xml + ' XRechnung, ' + k.pdf + ' PDF, ' + k.other + ' other')\n    + row('Duplicates caught', k.duplicates, 'same file sent again')\n    + row('Straight-through rate', k.stp_rate === null ? 'n/a' : k.stp_rate + ' %', k.straight_through + ' of ' + k.processed + ' processed without any exception (target 60 %)')\n    + row('Median time to payment-ready', k.median_hours === null ? 'n/a' : k.median_hours + ' h', k.ready_count + ' invoices became ready for payment')\n    + head('Open work now')\n    + row('Open exceptions', k.open_exceptions, k.top_reasons)\n    + row('Pending approvals', k.pending, k.pending ? 'oldest ' + k.oldest_pending_days + ' days' : '')\n    + row('Ready for payment', k.payable_count, eur(k.payable_eur) + ' (EUR invoices)')\n    + row('Skonto still available', eur(k.skonto_open_eur), k.skonto_open_count + ' invoices, ' + k.skonto_due_7d + ' with a deadline in the next 7 days')\n    + head('Health')\n    + row('Technical errors', k.errors, 'ERROR_RAISED in the audit log')\n    + row('Stuck-invoice alerts', k.stuck_alerts, 'STUCK_ALERTED in the audit log')\n    + row('LLM tokens used', k.llm_tokens.toLocaleString('en-GB'), 'Gemini free tier, PDF invoices only')\n    + '</table><p style=\"color:#888;font-size:12px\">Sent by FinOps – Reporting – Weekly KPI report.</p>';\n})($json.kpi) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "30692a10-f59a-44da-8731-bf909f7cbfd2",
+      "name": "Send KPI email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1344,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "c031d64e-179f-4d05-b3c4-66b413f88827"
+    },
+    {
+      "id": "30ebd4e8-e9e0-470a-b388-d69ea821b4c9",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -60
+      ],
+      "parameters": {
+        "width": 880,
+        "height": 620,
+        "content": "## 1. Read everything once (US-MON-03)\nEvery Monday at 08:00 Berlin time (plus a manual trigger for tests). Three reads in total: config, invoices, audit log. No writes: the report only reads, so a re-run is harmless."
+      }
+    },
+    {
+      "id": "ab382458-098a-49bc-b0e2-3e70f1da5af0",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        -60
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 620,
+        "content": "## 2. Calculate and send\nAll KPIs come from data, none are typed in. **Straight-through** = processed invoices of the week that never had an `EXCEPTION` row in the audit log. **Time to payment-ready** = median hours from `received_at` to the `READY_FOR_PAYMENT` audit row. Open work (exceptions, approvals, Skonto) is a snapshot of now. One HTML email to `head_of_finance_email` and `ap_team_email` (config)."
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (test)": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get config": {
+      "main": [
+        [
+          {
+            "node": "Get invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoices": {
+      "main": [
+        [
+          {
+            "node": "Get audit log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get audit log": {
+      "main": [
+        [
+          {
+            "node": "Calculate KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate KPIs": {
+      "main": [
+        [
+          {
+            "node": "Build KPI email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build KPI email": {
+      "main": [
+        [
+          {
+            "node": "Send KPI email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
+  },
+  "versionId": "205539e2-d85a-419b-9469-3d01e8a90a81",
+  "meta": {},
+  "id": "phORnTNeNn802QLS",
+  "tags": []
+}

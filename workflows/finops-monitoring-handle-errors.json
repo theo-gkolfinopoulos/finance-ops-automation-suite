@@ -1,0 +1,753 @@
+{
+  "name": "FinOps – Monitoring – Handle errors",
+  "nodes": [
+    {
+      "id": "455e1630-e511-444f-af75-ad9f62ba0a79",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d82d3728-d34f-48d3-906c-2161602af50c",
+      "name": "Get failed execution",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        224,
+        300
+      ],
+      "parameters": {
+        "resource": "execution",
+        "operation": "get",
+        "executionId": "={{ $('Error Trigger').first().json.execution.id }}",
+        "options": {
+          "activeWorkflows": true
+        },
+        "requestOptions": {}
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "n8nApi": {
+          "id": "OsbrPlb4M5uofDMa",
+          "name": "n8n API – finops demo"
+        }
+      }
+    },
+    {
+      "id": "0061f7b3-34a2-4129-9760-8e9ed365fde8",
+      "name": "Get config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        300
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "c683deec-cb59-4bf9-b347-f29b00dbda52",
+      "name": "Extract error details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        300
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2fa1a869-00e5-4c87-8f05-d35f36467dd5",
+              "name": "workflow_name",
+              "value": "={{ $('Error Trigger').first().json.workflow?.name ?? 'unknown workflow' }}",
+              "type": "string"
+            },
+            {
+              "id": "982d2af7-ae8b-4718-901d-65fd75a07029",
+              "name": "workflow_id",
+              "value": "={{ $('Error Trigger').first().json.workflow?.id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "87ee4a8d-5ae4-4531-b753-3dcd0fda7526",
+              "name": "execution_id",
+              "value": "={{ $('Error Trigger').first().json.execution?.id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "1abd1c74-523e-4f07-b8d4-8b8e65e6992f",
+              "name": "execution_url",
+              "value": "={{ $('Error Trigger').first().json.execution?.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "8d25a901-fcba-42da-9dcb-a6250bd221f1",
+              "name": "failed_node",
+              "value": "={{ $('Error Trigger').first().json.execution?.lastNodeExecuted ?? $('Error Trigger').first().json.trigger?.error?.node?.name ?? 'unknown node' }}",
+              "type": "string"
+            },
+            {
+              "id": "dde88429-958a-4ada-be1f-513c223d26cd",
+              "name": "error_message",
+              "value": "={{ String($('Error Trigger').first().json.execution?.error?.message ?? $('Error Trigger').first().json.trigger?.error?.message ?? 'No error message').slice(0, 500) }}",
+              "type": "string"
+            },
+            {
+              "id": "6442c116-147c-4c07-a91d-b585405fb6d9",
+              "name": "invoice_id",
+              "value": "={{ (() => { const rd = $('Get failed execution').first().json.data?.resultData?.runData ?? {}; for (const runs of Object.values(rd)) { const id = runs?.[0]?.data?.main?.[0]?.[0]?.json?.invoice_id; if (typeof id === 'string' && /^INV-[0-9a-f]{12}$/.test(id)) return id; } return ''; })() }}",
+              "type": "string"
+            },
+            {
+              "id": "4eae199f-ac42-4a7e-8e75-655eb281410a",
+              "name": "alert_to",
+              "value": "={{ Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])).ops_alert_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "17adedac-23d1-42ef-853c-926a94f88278",
+      "name": "Invoice identified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8304141d-50b8-4af4-873c-01d65d6f2e66",
+              "leftValue": "={{ $json.invoice_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e4d77e16-4eea-42f4-8dda-1fe68c0c5e29",
+      "name": "Get invoice record",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        200
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "invoice_id",
+              "lookupValue": "={{ $json.invoice_id }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "188263f2-ddcd-4389-a10c-fc5583ebbd02",
+      "name": "In-flight status?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1640d91c-effd-47dd-930f-78331eae4bfd",
+              "leftValue": "={{ ['RECEIVED', 'PARSED', 'VALIDATED'].includes($json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "04d8467b-a194-456b-9428-2ae1d3abd53e",
+      "name": "Set status ERROR",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        100
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ $('Extract error details').first().json.invoice_id }}",
+            "status": "ERROR",
+            "reason_codes": "={{ $json.reason_codes }}",
+            "reason_details": "=Technical error in {{ $('Extract error details').first().json.workflow_name }}, node \"{{ $('Extract error details').first().json.failed_node }}\": {{ $('Extract error details').first().json.error_message }} Previous status: {{ $json.status }}. Execution {{ $('Extract error details').first().json.execution_id }}.",
+            "last_updated_at": "={{ $now.toISO() }}",
+            "updated_by": "=system:{{ $workflow.name }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_codes",
+              "displayName": "reason_codes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason_details",
+              "displayName": "reason_details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated_at",
+              "displayName": "last_updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2ad60353-3479-4561-b3d9-1b7a02942fcf",
+      "name": "Generate log ID",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        300
+      ],
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "log_id"
+      }
+    },
+    {
+      "id": "6d9779a1-5306-48a7-b7f5-04b336cad108",
+      "name": "Log error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2016,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1047367227,
+          "mode": "list",
+          "cachedResultName": "audit_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "log_id": "={{ $json.log_id }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "invoice_id": "={{ $('Extract error details').first().json.invoice_id }}",
+            "event": "ERROR_RAISED",
+            "from_status": "={{ $('Get invoice record').isExecuted ? ($('Get invoice record').first().json.status ?? '') : '' }}",
+            "to_status": "={{ $('Set status ERROR').isExecuted ? 'ERROR' : ($('Get invoice record').isExecuted ? ($('Get invoice record').first().json.status ?? '') : '') }}",
+            "actor": "=system:{{ $workflow.name }}",
+            "details": "={{ $('Extract error details').first().json.workflow_name }} / {{ $('Extract error details').first().json.failed_node }} / execution {{ $('Extract error details').first().json.execution_id }}: {{ $('Extract error details').first().json.error_message.slice(0, 300) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "log_id",
+              "displayName": "log_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_status",
+              "displayName": "from_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "to_status",
+              "displayName": "to_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "actor",
+              "displayName": "actor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4597abc5-b964-454e-a62a-c9fb74c55fb7",
+      "name": "Build alert email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        300
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9f74024-4762-41b9-a496-33813f78d84e",
+              "name": "to",
+              "value": "={{ $('Extract error details').first().json.alert_to }}",
+              "type": "string"
+            },
+            {
+              "id": "61a5bc6c-f66d-400c-b801-1786208bb722",
+              "name": "subject",
+              "value": "=[FinOps error] {{ $('Extract error details').first().json.workflow_name }} – {{ $('Extract error details').first().json.failed_node }} – {{ $('Extract error details').first().json.invoice_id || 'no invoice identified' }}",
+              "type": "string"
+            },
+            {
+              "id": "92909baa-11ff-40c4-9253-1158f7b92774",
+              "name": "html",
+              "value": "={{ (e => { const st = $('Set status ERROR').isExecuted ? 'set to <b>ERROR</b> (was ' + $('Get invoice record').first().json.status + ')' : ($('Get invoice record').isExecuted && $('Get invoice record').first().json.status ? 'unchanged (' + $('Get invoice record').first().json.status + ')' : 'not changed'); const row = (k, v) => '<tr><td style=\"padding:4px 12px 4px 0;color:#555\">' + k + '</td><td style=\"padding:4px 0\">' + v + '</td></tr>'; return '<p>A FinOps workflow failed.</p><table style=\"font-family:Arial,sans-serif;font-size:14px\">' + row('Workflow', e.workflow_name) + row('Failed node', e.failed_node) + row('Error', e.error_message) + row('Invoice', e.invoice_id || 'none identified') + row('Invoice status', st) + row('Execution', e.execution_url ? '<a href=\"' + e.execution_url + '\">' + e.execution_id + '</a>' : e.execution_id) + '</table><p>To recover: fix the cause, set the invoice status back to the previous status in the sheet, then retry the execution from the Executions list.</p>'; })($('Extract error details').first().json) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e4e400d6-415d-46c9-8344-6a1c4f432b98",
+      "name": "Send alert email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2464,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G1E4xSLbKcbWoKge",
+          "name": "Gmail – finops demo"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "3eadd3c3-945f-4868-908d-791be5eca8f8"
+    },
+    {
+      "id": "be6cafed-7671-4893-aa88-d94196f94d5e",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -40
+      ],
+      "parameters": {
+        "width": 940,
+        "height": 500,
+        "content": "## 1. Catch and describe the failure (US-MON-01)\nSet as **Error workflow** in the settings of every production workflow. n8n starts it whenever one of their executions fails. It reads the failed execution through the n8n API (credential `n8n API – finops demo`, local key) and takes the `invoice_id` from the first node that received one (sub-workflow input or form). Capture and the hourly reminder runs have no single invoice: they are alerted without one."
+      }
+    },
+    {
+      "id": "1026ec7a-0d2b-4174-8129-70f081123463",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -40
+      ],
+      "parameters": {
+        "width": 880,
+        "height": 500,
+        "content": "## 2. Mark the invoice (D-67)\nOnly invoices still in flight (`RECEIVED`, `PARSED`, `VALIDATED`) move to `ERROR`, with the previous status, node and error in `reason_details`. Invoices in a business state (`EXCEPTION`, `PENDING_APPROVAL`, …) keep their status: a failed email must not hide an open exception or approval."
+      }
+    },
+    {
+      "id": "57555cf5-c641-455b-a9d2-79b0a689ecf3",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -40
+      ],
+      "parameters": {
+        "width": 880,
+        "height": 500,
+        "content": "## 3. Audit and alert\nOne `ERROR_RAISED` row in `audit_log` (from / to status, workflow, node, execution) is written **before** the email, so the trail exists even if Gmail fails. Then one HTML alert to `ops_alert_email` (config) with a link to the failed execution and the recovery steps. Sheets and Gmail retry 3 × 2000 ms. This workflow has no error workflow of its own (no loops)."
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get failed execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get failed execution": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get config": {
+      "main": [
+        [
+          {
+            "node": "Extract error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract error details": {
+      "main": [
+        [
+          {
+            "node": "Invoice identified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice identified?": {
+      "main": [
+        [
+          {
+            "node": "Get invoice record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoice record": {
+      "main": [
+        [
+          {
+            "node": "In-flight status?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In-flight status?": {
+      "main": [
+        [
+          {
+            "node": "Set status ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set status ERROR": {
+      "main": [
+        [
+          {
+            "node": "Generate log ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate log ID": {
+      "main": [
+        [
+          {
+            "node": "Log error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log error": {
+      "main": [
+        [
+          {
+            "node": "Build alert email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build alert email": {
+      "main": [
+        [
+          {
+            "node": "Send alert email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c972a5cc-93fc-4f10-8634-3d0b569047bd",
+  "meta": {},
+  "id": "mFscTLWNPTfkqgRX",
+  "tags": []
+}
