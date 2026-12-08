@@ -224,19 +224,19 @@
             {
               "id": "d007a0c4-7f54-4652-9915-6043d05e65dd",
               "name": "skonto_priority",
-              "value": "={{ (() => { const d = $json.inv.skonto_deadline; if (!d || String($json.inv.skonto_lost_on_receipt).toUpperCase() === 'TRUE') return false; let n = 0, x = $now.startOf('day'); const end = DateTime.fromISO(d); if (end < x) return false; while (x < end) { x = x.plus({ days: 1 }); if (x.weekday <= 5) n++; } return n <= Number($json.cfg.skonto_priority_window_working_days || 3); })() }}",
+              "value": "={{ !!((() => { const d = $json.inv.skonto_deadline; if (!d || String($json.inv.skonto_lost_on_receipt).toUpperCase() === 'TRUE') return false; let n = 0, x = $now.startOf('day'); const end = DateTime.fromISO(d); if (end < x) return false; while (x < end) { x = x.plus({ days: 1 }); if (x.weekday <= 5) n++; } return n <= Number($json.cfg.skonto_priority_window_working_days || 3); })()) }}",
               "type": "boolean"
             },
             {
               "id": "e75d38a7-4402-4e75-8682-6f8f318a9538",
               "name": "reminder_due",
-              "value": "={{ Number($json.appr.reminder_count || 0) === 0 && ($json.age_working_days >= Number($json.cfg.reminder_after_working_days || 1) || ($json.inv.skonto_deadline && $json.age_hours >= Number($json.cfg.skonto_priority_reminder_hours || 4) && (() => { const d = $json.inv.skonto_deadline; if (String($json.inv.skonto_lost_on_receipt).toUpperCase() === 'TRUE') return false; let n = 0, x = $now.startOf('day'); const end = DateTime.fromISO(d); if (end < x) return false; while (x < end) { x = x.plus({ days: 1 }); if (x.weekday <= 5) n++; } return n <= Number($json.cfg.skonto_priority_window_working_days || 3); })())) }}",
+              "value": "={{ !!(Number($json.appr.reminder_count || 0) === 0 && ($json.age_working_days >= Number($json.cfg.reminder_after_working_days || 1) || ($json.inv.skonto_deadline && $json.age_hours >= Number($json.cfg.skonto_priority_reminder_hours || 4) && (() => { const d = $json.inv.skonto_deadline; if (String($json.inv.skonto_lost_on_receipt).toUpperCase() === 'TRUE') return false; let n = 0, x = $now.startOf('day'); const end = DateTime.fromISO(d); if (end < x) return false; while (x < end) { x = x.plus({ days: 1 }); if (x.weekday <= 5) n++; } return n <= Number($json.cfg.skonto_priority_window_working_days || 3); })()))) }}",
               "type": "boolean"
             },
             {
               "id": "9c30e29d-726e-48ec-8f7a-e8add1372f40",
               "name": "escalation_due",
-              "value": "={{ !$json.appr.escalated_at && $json.age_working_days >= Number($json.cfg.escalate_after_working_days || 2) }}",
+              "value": "={{ !!(!$json.appr.escalated_at && $json.age_working_days >= Number($json.cfg.escalate_after_working_days || 2)) }}",
               "type": "boolean"
             },
             {
@@ -1243,8 +1243,8 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "db9679eb-c102-47de-8c63-75a4ef116c26",
-  "meta": {},
+  "versionId": "e0f39dc1-4840-4eb2-8879-6df495bb10a4",
+  "meta": null,
   "id": "QeHIMFSmjpgk84wN",
   "tags": []
 }

@@ -19,7 +19,7 @@
             {
               "id": "e619d946-bbca-468c-b958-effda5bb64ac",
               "name": "invoice_ids",
-              "value": "[\"INV-cc511369324d\",\"INV-0455d411beb1\",\"INV-b155ed1c614f\",\"INV-3c61c94fb462\",\"INV-365b79c14a41\",\"INV-ac3deddf584e\",\"INV-47aa4961ca46\",\"INV-1e234bb4ea3e\",\"INV-97a7408da142\"]",
+              "value": "[\"INV-5d158290d535\"]",
               "type": "array"
             }
           ]
@@ -209,9 +209,10 @@
   },
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  "versionId": "3e58b3cb-473c-461e-a362-f9b608607720",
+  "versionId": "d56c5d84-cb0e-42d3-b27f-dc867446954f",
   "meta": null,
   "id": "jUuu4CT2tjyMxA7J",
   "tags": []

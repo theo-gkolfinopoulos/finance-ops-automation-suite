@@ -25,13 +25,13 @@
             {
               "id": "b81879f6-ec20-431b-8f06-2f96dbf696c2",
               "name": "from_order",
-              "value": 2,
+              "value": 25,
               "type": "number"
             },
             {
               "id": "45f3a310-18ed-412a-afef-c9db3d8ba05b",
               "name": "to_order",
-              "value": 3,
+              "value": 26,
               "type": "number"
             }
           ]
@@ -248,7 +248,10 @@
       }
     },
     {
-      "parameters": {},
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      },
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
@@ -446,12 +449,10 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "e0107929-fe42-4290-a093-c03874d771c3",
+  "versionId": "78de65dd-2405-4001-9bda-8076b290b238",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+    "templateCredsSetupCompleted": true
   },
-  "nodeGroups": [],
   "id": "NeFX2VD1s0diXd5R",
   "tags": []
 }

@@ -2346,7 +2346,7 @@
             {
               "id": "1776b0ca-483b-4218-bbe8-3ae4a70dab5a",
               "name": "vat_treatment",
-              "value": "={{ (() => { const lines = $json.vat_breakdown; const note = $json.vat_note; const rates = lines.map(l => l.rate).filter((r, i, a) => a.indexOf(r) === i); if (rates.length > 1) return 'MIXED'; if (Math.abs($json.vat_amount ?? 0) > 0) return rates[0] === 0.07 ? 'REDUCED' : 'STANDARD'; if (!$json.supplier_vat_id && !$json.supplier_tax_number && $json.currency && $json.currency !== 'EUR') return 'NON_EU'; if (/13b|Steuerschuldnerschaft des Leistungsempf|reverse.charge/i.test(note)) return 'REVERSE_CHARGE_13B'; if (/§\\s*19|Kleinunternehmer/i.test(note)) return 'SMALL_BUSINESS_19'; if (/innergemeinschaftlich|intra-community|intra-EU|Art\\.?\\s*138/i.test(note)) return 'INTRA_EU'; return ''; })() }}",
+              "value": "={{ (() => { const lines = $json.vat_breakdown; const note = $json.vat_note; const rates = lines.map(l => l.rate).filter((r, i, a) => a.indexOf(r) === i); if (rates.length > 1) return 'MIXED'; if (Math.abs($json.vat_amount ?? 0) > 0) return rates[0] === 0.07 ? 'REDUCED' : 'STANDARD'; if (!$json.supplier_vat_id && !$json.supplier_tax_number && $json.currency && $json.currency !== 'EUR') return 'NON_EU'; if (/innergemeinschaftlich|intra-community|intra-EU|Art\\.?\\s*138/i.test(note)) return 'INTRA_EU'; if (/13b|Steuerschuldnerschaft des Leistungsempf|reverse.charge/i.test(note)) return 'REVERSE_CHARGE_13B'; if (/§\\s*19|Kleinunternehmer/i.test(note)) return 'SMALL_BUSINESS_19'; return ''; })() }}",
               "type": "string"
             },
             {
@@ -2993,7 +2993,7 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "7c904455-522a-47a5-8d77-5677b4e61e6b",
+  "versionId": "65290c74-4fb0-4794-a66b-26ae982ac490",
   "meta": {
     "templateCredsSetupCompleted": true
   },
