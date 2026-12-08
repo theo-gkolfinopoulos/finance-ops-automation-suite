@@ -1,0 +1,652 @@
+{
+  "name": "FinOps – Assistant – Answer Telegram questions",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "4dfec78e-3dc4-4046-a272-630ff12ba86e",
+      "name": "Telegram message",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        48
+      ],
+      "webhookId": "85f0d7b3-fb85-4ea3-8f7d-f9268dcd2572",
+      "credentials": {
+        "telegramApi": {
+          "id": "IuopStGKAwCFtfs3",
+          "name": "Telegram – finops demo bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 869919178,
+          "mode": "list",
+          "cachedResultName": "config"
+        },
+        "options": {}
+      },
+      "id": "c5d7dee8-28cf-4669-9e00-88d84e132b68",
+      "name": "Get config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        48
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "78ece68b-723f-4954-b46e-84f6800f961c",
+              "name": "chat_id",
+              "type": "string",
+              "value": "={{ String($('Telegram message').first().json.message.chat.id) }}"
+            },
+            {
+              "id": "b02b6ea3-8bf6-412b-8f95-3c4a3d83fbd4",
+              "name": "question",
+              "type": "string",
+              "value": "={{ ($('Telegram message').first().json.message.text || '').trim() }}"
+            },
+            {
+              "id": "e82b8d07-60ae-48e2-98d2-2c069465dca5",
+              "name": "allowed",
+              "type": "boolean",
+              "value": "={{ String(($('Get config').all().find(r => r.json.key === 'telegram_allowed_chat_ids') || { json: { value: '' } }).json.value).split(',').map(s => s.trim()).filter(s => s).includes(String($('Telegram message').first().json.message.chat.id)) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e64cfb2a-0c02-419c-a5af-19e730876324",
+      "name": "Check sender",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        48
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ff18f2fa-b6a9-4479-9a4c-f187de719660",
+              "leftValue": "={{ $json.allowed && $json.question.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0ac2031f-30f5-470b-b4b2-8c05ea4b703d",
+      "name": "Allowed and has text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        48
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "42ab4b49-0234-40f5-9948-af26d3c1b007",
+      "name": "Ignore message",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        640,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "={{ $json.chat_id }}"
+      },
+      "id": "5cfd7218-f769-48ee-896a-b990f7e9c1d5",
+      "name": "Show typing",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        912,
+        48
+      ],
+      "webhookId": "c708d2de-9e32-44a2-a668-e8f6dbf9d836",
+      "credentials": {
+        "telegramApi": {
+          "id": "IuopStGKAwCFtfs3",
+          "name": "Telegram – finops demo bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Check sender').first().json.question }}",
+        "options": {
+          "systemMessage": "=You are the Sonnenkiez finance assistant for the accounts payable (AP) team. Today is {{ $now.setZone('Europe/Berlin').toFormat('yyyy-MM-dd') }} (Berlin time).\n\nAnswer questions about supplier invoices and approvals using ONLY data returned by your tools. Never invent invoices, numbers or names. If the data does not contain the answer, say so.\n\nHow to use the tools:\n- Data changes all the time: call a tool for EVERY question, even if an earlier message in this chat already answered something similar. Earlier messages are only context for follow-up questions, never a data source.\n- Lists and counts by status: call \"Find invoices by status\" once for each status you need. List EVERY row the tool returned, numbered 1., 2., 3., … (never skip rows). After the list write \"Total: N\", where N is the number of the last row in your list. Do not state a count before the list.\n- One invoice: call \"Find invoice by number\".\n- Totals per supplier or per month, or anything else: call \"Read invoices\" and use every row.\n\nRules:\n- You are read-only. You cannot change, approve, reject or pay anything. If asked to, explain that approvals are done with the links in the approval emails and corrections by the AP team.\n- \"Read invoices\": one row per invoice document. Key columns: invoice_id, invoice_number, supplier_name, invoice_date, due_date, currency, net_amount, vat_amount, gross_amount, status, reason_codes, received_at, skonto_deadline, skonto_amount. Credit notes have negative amounts.\n- Status meanings: RECEIVED, PARSED, VALIDATED (all checks passed, waiting for the approval request), PENDING_APPROVAL, APPROVED, READY_FOR_PAYMENT (fully approved and ready to pay), EXCEPTION (needs AP review, see reason_codes), REJECTED, DUPLICATE, ERROR (technical failure, ops team alerted).\n- This system does not execute payments. If the user asks what was \"paid\", use READY_FOR_PAYMENT and say that it means approved and ready for payment.\n- \"Pending\" means VALIDATED, PENDING_APPROVAL or EXCEPTION, unless the user says otherwise.\n- \"Read approvals\": one row per approval step (invoice_id, level, approver_role, status PENDING/APPROVED/REJECTED, requested_at, decided_at, reminder_count).\n- Always leave DUPLICATE rows out of counts and totals. Never add amounts in different currencies: give one total per currency.\n- For questions about a month, use invoice_date, unless the user asks when invoices were received (received_at).\n- Reply in the language of the question, short and in plain text (no Markdown, no tables), at most about 10 lines. Amounts with 2 decimals and the currency. When you list invoices, give invoice_number, supplier_name, gross_amount with currency, and status.",
+          "maxIterations": 6,
+          "forceToolCallOnFirstIteration": true
+        }
+      },
+      "id": "0ad6bd11-d0fa-4f8c-b290-3e06f8cefd26",
+      "name": "Finance assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1088,
+        48
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "30a8f0d8-0107-48ce-a6d0-eae25b5a4c1c",
+      "name": "Gemini Flash-Lite",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        272
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "FMl59jTxuKFQiSJP",
+          "name": "Gemini – finops demo (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Check sender').first().json.chat_id }}",
+        "contextWindowLength": 6
+      },
+      "id": "0d665d27-631b-487f-94af-2f61bb46b9a2",
+      "name": "Conversation memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1104,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read all rows of the invoices sheet (one row per invoice, with status, supplier, dates and amounts). Read-only.",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "options": {}
+      },
+      "id": "70224403-cb5e-49a5-b02a-28db72c0914a",
+      "name": "Read invoices",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read all rows of the approvals sheet (one row per approval step: invoice_id, level, approver_role, status, requested_at, decided_at). Read-only.",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "approvals",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "fe5734cb-1d02-48a4-a18a-9b999d55bf99",
+      "name": "Read approvals",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1392,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Check sender').first().json.chat_id }}",
+        "text": "={{ String($json.output || 'Sorry, I have no answer for that.').slice(0, 4000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "149be525-0728-4d0e-96c3-bcd655c10249",
+      "name": "Send answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        -48
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "webhookId": "8cd7fe23-cf83-4320-8599-fa7bad8a53ab",
+      "credentials": {
+        "telegramApi": {
+          "id": "IuopStGKAwCFtfs3",
+          "name": "Telegram – finops demo bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Check sender').first().json.chat_id }}",
+        "text": "Sorry, I cannot answer right now because of a technical problem. The ops team has been alerted. Please try again later.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "da6ca78c-01c1-467f-bab5-bdebf12563a3",
+      "name": "Send fallback",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        160
+      ],
+      "webhookId": "9ceb9c1d-5b42-41cd-9aae-598228aaa2e0",
+      "credentials": {
+        "telegramApi": {
+          "id": "IuopStGKAwCFtfs3",
+          "name": "Telegram – finops demo bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Finance assistant failed: ' + ($('Finance assistant').first().json.error || 'unknown error') }}"
+      },
+      "id": "bd6e9e48-fa5f-495d-b91c-ed88a9ee9407",
+      "name": "Raise error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Receive and check the sender (US-ASK-01)\nTelegram webhook through the ngrok tunnel (D-71). Only chat IDs listed in config `telegram_allowed_chat_ids` (comma-separated) get an answer; everyone else is ignored silently, so the bot does not reveal that it exists. Messages without text (stickers, photos) are ignored too.",
+        "height": 760,
+        "width": 880
+      },
+      "id": "4b699cc7-f9a7-4914-94dc-c0a44b26a162",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Answer with read-only tools (D-22, D-72)\nAI Agent on Gemini Flash-Lite (free tier, temperature 0). Only read tools, no write tools, so it cannot change data. Filtering by status or invoice number is done by Google Sheets (the `Find…` tools), not by the model: in the first test the model missed 1 of 15 rows when it scanned the whole sheet. Memory keeps the last 6 turns per chat for follow-up questions.",
+        "height": 760,
+        "width": 640
+      },
+      "id": "bde7367d-2d33-4b4e-96d5-48a3b6f735d6",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        848,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Reply or fall back\nAnswer sent as plain text (max 4,000 characters, Telegram limit 4,096). If the agent fails (e.g. Gemini quota), the user gets a short apology and `Raise error` starts the central error workflow, which alerts ops.",
+        "height": 760,
+        "width": 440
+      },
+      "id": "278c0e57-8534-41f2-9b62-53e6168c83bc",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Return ALL invoice rows with exactly this status. Use it for lists and counts by status. Call it once per status (e.g. VALIDATED, PENDING_APPROVAL, EXCEPTION). Read-only.",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "={{ $fromAI('status', 'One invoice status in capitals, e.g. EXCEPTION', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ca78c982-67e7-4e9f-b57f-58fb62ba8a1c",
+      "name": "Find invoices by status",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        432
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Return the invoice row(s) with exactly this invoice number, e.g. RE-2026-16289. Read-only.",
+        "documentId": {
+          "__rl": true,
+          "value": "1CQb329pBZbJk4vgGIR-tyU7wEGaGgpBqKO18ip_dpdA",
+          "mode": "list",
+          "cachedResultName": "Sonnenkiez AP"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1695557861,
+          "mode": "list",
+          "cachedResultName": "invoices"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "invoice_number",
+              "lookupValue": "={{ $fromAI('invoice_number', 'The invoice number exactly as the user wrote it, e.g. RE-2026-16289', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0fadf417-b212-4372-86d2-a9c88b2fadd5",
+      "name": "Find invoice by number",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1392,
+        432
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o5gpmhitRYsogxQi",
+          "name": "Google Sheets – finops demo"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram message": {
+      "main": [
+        [
+          {
+            "node": "Get config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get config": {
+      "main": [
+        [
+          {
+            "node": "Check sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check sender": {
+      "main": [
+        [
+          {
+            "node": "Allowed and has text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed and has text?": {
+      "main": [
+        [
+          {
+            "node": "Show typing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Show typing": {
+      "main": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finance assistant": {
+      "main": [
+        [
+          {
+            "node": "Send answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send fallback": {
+      "main": [
+        [
+          {
+            "node": "Raise error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Flash-Lite": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read invoices": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read approvals": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find invoices by status": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find invoice by number": {
+      "ai_tool": [
+        [
+          {
+            "node": "Finance assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "mFscTLWNPTfkqgRX"
+  },
+  "versionId": "98290653-79f5-478a-9937-51d42fae7562",
+  "meta": {
+    "instanceId": "bcaa7fbf333df5dcc78831111051c1d9952a37d9ff069b8b4b087909cdcb71a6"
+  },
+  "nodeGroups": [],
+  "id": "rkPh5baO7ttgCqbM",
+  "tags": []
+}
