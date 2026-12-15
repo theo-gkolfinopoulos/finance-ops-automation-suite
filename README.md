@@ -11,6 +11,11 @@ An invoice arrives by email. It is parsed, validated and routed with no manual s
 
 A Telegram assistant answers questions over the data. Error handling, a watchdog, a weekly KPI email and a dashboard cover operations.
 
+> **For reviewers (2 minutes)**
+> - **What:** accounts payable from inbox to "ready for payment", built around German e-invoicing rules.
+> - **Measured:** 99/99 invoices routed correctly, 75 % straight-through, 99.4 % PDF key-field accuracy, median 27 s, €0 AI cost.
+> - **Where to look:** [See it in action](#see-it-in-action) (five 15-second clips) · [Results](#results-measured-not-estimated) · [Decisions log](docs/decisions-log.md) · [How this was built](#how-this-was-built) (AI-assisted business analysis and delivery)
+>
 > Live dashboard and case study: links added at publication.
 
 ## See it in action
@@ -125,7 +130,7 @@ Every step writes its status change to the register and the append-only audit lo
 | 6 | **Dashboard** | Data Studio (Looker Studio) | KPIs, status mix, exceptions by reason, approvals, audit events, live on the sheets | D-70 |
 | 7 | **Evaluation** | `Tool – Send test invoices`, generator | 98 synthetic emails with ground truth, paced sending, field-level scoring | D-35, D-73 |
 
-All workflows are in [workflows/](workflows/), named `FinOps – <Module> – <Purpose>` (D-40), with sticky notes that explain each section. The decisions behind every choice, with the alternatives considered, are in the [decisions log](docs/decisions-log.md) (79 entries).
+All workflows are in [workflows/](workflows/), named `FinOps – <Module> – <Purpose>` (D-40), with sticky notes that explain each section. The decisions behind every choice, with the alternatives considered, are in the [decisions log](docs/decisions-log.md) (80 entries).
 
 ## Tech stack (all free, nothing time-limited)
 
@@ -187,6 +192,25 @@ The exported JSON contains no secrets, only credential names and the IDs of the 
 7. Evaluation with a second model and with real-looking scanned layouts.
 8. A tunnel without a browser warning page (Cloudflare Tunnel on an own domain, or a paid ngrok plan), so that form confirmation pages load (D-78).
 
+## How this was built
+
+AI-assisted business analysis and delivery. This project is also a test of how I want to work as an AI-enabled business analyst and automation specialist: I own the problem, the analysis and the decisions; AI is my drafting partner for the analysis and my co-builder for the automation.
+
+| Area | My part | AI agent's part (Claude) |
+|---|---|---|
+| Problem and scope | Chose the domain, the company and the personas; set the targets (≥ 60 % straight-through, ≥ 95 % key-field accuracy) | Acted as a sparring partner on scope and options |
+| Business analysis ([docs/ba](docs/ba/)) | Framed, reviewed, corrected and approved the whole pack: personas, as-is and to-be BPMN, 14 business rules, user stories with acceptance criteria, ROI, build vs buy, data model | Drafted each document and cross-checked rules, stories and diagrams against each other |
+| Design | Approved, changed or rejected every entry in the [decisions log](docs/decisions-log.md), usually after comparing the options it lists | Proposed options with trade-offs |
+| Build | Set up Docker, n8n, the Google accounts and the Gemini key, and built the first intake steps myself in n8n with step-by-step guidance. Directed and reviewed everything after that | From December, built and ran the remaining workflows in my n8n instance through the browser and the n8n REST API |
+| Test and acceptance | Defined the evaluation method and decided which results to accept, fix or document as limits | Generated the synthetic invoices and ground truth, ran the 98-email evaluation and scored it |
+| Security | Created and entered every credential; the agent never saw a key or password | – |
+
+What this shows in practice:
+- **Business analysis with AI.** AI made the analysis pack fast to draft; the judgement in it (scope, targets, rules, trade-offs, what not to build) is mine and is traceable in the decisions log.
+- **Verification over trust.** The agent's work went through the same evaluation as everything else, and it caught real defects (D-74, D-75). Recording the demo found two more, which are fixed or documented (D-77, D-78).
+- **Decisions stay human.** Where the agent's shortcut would have bent a rule (for example re-sending an exception email just to record a demo, D-59), the rule won.
+- **Transferable.** The same requirements and decisions map to Power Automate and Dataverse ([08](docs/ba/08-power-platform-mapping.md)).
+
 ## Repository
 
 ```
@@ -200,4 +224,4 @@ docker-compose.yml      n8n + ngrok
 ```
 
 ---
-Portfolio project by a Technology Business Analyst with a Power Platform background (PL-200, PL-300). [08](docs/ba/08-power-platform-mapping.md) shows how the same design maps to Power Automate.
+Portfolio project by a Technology Business Analyst with a Power Platform background (PL-200, PL-300), using AI for the analysis and an AI agent as co-builder ([how](#how-this-was-built)). [08](docs/ba/08-power-platform-mapping.md) shows how the same design maps to Power Automate.
