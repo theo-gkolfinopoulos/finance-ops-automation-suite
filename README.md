@@ -14,7 +14,7 @@ A Telegram assistant answers questions over the data. Error handling, a watchdog
 > **For reviewers (2 minutes)**
 > - **What:** accounts payable from inbox to "ready for payment", built around German e-invoicing rules.
 > - **Measured:** 99/99 invoices routed correctly, 75 % straight-through, 99.4 % PDF key-field accuracy, median 27 s, €0 AI cost.
-> - **Where to look:** [See it in action](#see-it-in-action) (five 15-second clips) · [Results](#results-measured-not-estimated) · [Decisions log](docs/decisions-log.md) · [How this was built](#how-this-was-built) (AI-assisted business analysis and delivery)
+> - **Where to look:** [See it in action](#see-it-in-action) (five 15-second clips) · [Under the hood](#under-the-hood-the-workflows-in-n8n) (the workflows in n8n) · [Results](#results-measured-not-estimated) · [Decisions log](docs/decisions-log.md) · [How this was built](#how-this-was-built) (AI-assisted business analysis and delivery)
 >
 > Live dashboard and case study: links added at publication.
 
@@ -85,34 +85,9 @@ Analysis, requirements and business case: [docs/ba/](docs/ba/)
 
 ## Architecture
 
-```mermaid
-flowchart TD
-  G[Gmail inbox +invoices] --> C[Capture invoices<br/>file hash, duplicate check, Drive]
-  C --> P{Parse invoice}
-  P -->|XRechnung XML| X[UBL mapping<br/>no AI]
-  P -->|PDF| L[Gemini extraction<br/>fixed JSON schema]
-  P -->|scan or corrupt file| N
-  X --> V[Validate invoice<br/>14 business rules]
-  L --> V
-  V -.->|new supplier| VIES[EU VIES<br/>VAT ID check]
-  V -->|exception| N[Notify AP<br/>all reasons in one email]
-  N --> F[Correction form<br/>release or reject]
-  V -->|clean| A[Request approval<br/>1 to 3 levels by amount]
-  RM[Remind and escalate<br/>hourly] -.-> A
-  A --> D[Approve / Reject forms]
-  D --> R([Ready for payment])
-  R ~~~ OPS
+![Architecture](docs/media/architecture.png)
 
-  subgraph OPS [Data and operations]
-    S[(Google Sheets<br/>register, approvals, audit log)]
-    E[Error workflow<br/>and watchdog] -.-> S
-    S --> T[Telegram assistant<br/>read-only AI agent]
-    S --> K[Weekly KPI email]
-    S --> DS[Dashboard]
-  end
-```
-
-Every step writes its status change to the register and the append-only audit log, so the lines to Google Sheets are left out of the diagram.
+Every step writes its status change to the register and the append-only audit log in Google Sheets. Every workflow names `Handle errors` as its error workflow.
 
 **Design principles**
 - **AI only where it adds value.** XML is parsed exactly. The LLM only copies printed values from PDFs, and every derived value (VAT treatment, due date, Skonto, credit note sign) is calculated by deterministic nodes ([D-09](docs/decisions-log.md), D-54).
@@ -133,6 +108,30 @@ Every step writes its status change to the register and the append-only audit lo
 | 7 | **Evaluation** | `Tool – Send test invoices`, generator | 98 synthetic emails with ground truth, paced sending, field-level scoring | D-35, D-73 |
 
 All workflows are in [workflows/](workflows/), named `FinOps – <Module> – <Purpose>` (D-40), with sticky notes that explain each section. The decisions behind every choice, with the alternatives considered, are in the [decisions log](docs/decisions-log.md) (80 entries).
+
+## Under the hood: the workflows in n8n
+
+Screenshots of the production workflows, taken from the running n8n instance. Each numbered sticky note explains one section and links it to its user story (US-…) or decision (D-…). Click an image for full size; the JSON is in [workflows/](workflows/).
+
+**Capture invoices.** Gmail trigger, one item per attachment, SHA-256 fingerprint, then the idempotency check: a new file, a re-run of the same email (silent skip) or the same file from another email (duplicate).
+
+![Capture invoices workflow](docs/media/workflows/01-capture-invoices.png)
+
+**Parse invoice.** XRechnung XML is mapped with native nodes and no AI. PDFs go to Gemini with a response schema. Corrupt, image-only or unknown files get a plain-English reason and go to AP.
+
+![Parse invoice workflow](docs/media/workflows/02-parse-invoice.png)
+
+**Validate invoice.** Look-ups run once, every business rule runs (nothing stops at the first failure), a new supplier is checked against EU VIES, and the result goes either to AP or to approval.
+
+![Validate invoice workflow](docs/media/workflows/03-validate-invoice.png)
+
+**Request approval.** A guard makes a repeated call harmless, the approver comes from the amount and the cost centre, and the email carries Approve and Reject links.
+
+![Request approval workflow](docs/media/workflows/04-request-approval.png)
+
+**Handle errors.** The error workflow of every other workflow: it finds the affected invoice, sets `ERROR` only for invoices still in flight, writes the audit row before the alert email, and has no error workflow of its own.
+
+![Handle errors workflow](docs/media/workflows/05-handle-errors.png)
 
 ## Tech stack (all free, nothing time-limited)
 
@@ -218,7 +217,8 @@ What this shows in practice:
 ```
 docs/                   decisions log, evaluation results
 docs/ba/                business analysis pack 01–09 and BPMN diagrams
-docs/media/             demo GIFs used in this README
+docs/media/             demo GIFs and architecture diagram used in this README
+docs/media/workflows/   screenshots of the main n8n workflows
 workflows/              exported n8n workflows (no credentials)
 test-data/              synthetic invoices, ground truth, email plan, generator
 ngrok/                  tunnel traffic policy
@@ -226,4 +226,4 @@ docker-compose.yml      n8n + ngrok
 ```
 
 ---
-Portfolio project by a Technology Business Analyst with a Power Platform background (PL-200, PL-300), using AI for the analysis and an AI agent as co-builder ([how](#how-this-was-built)). [08](docs/ba/08-power-platform-mapping.md) shows how the same design maps to Power Automate.
+Portfolio project by a Business Analyst with a Power Platform background (PL-200, PL-300), using AI for the analysis and an AI agent as co-builder ([how](#how-this-was-built)). [08](docs/ba/08-power-platform-mapping.md) shows how the same design maps to Power Automate.
