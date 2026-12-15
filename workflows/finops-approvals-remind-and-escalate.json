@@ -343,9 +343,10 @@
       "parameters": {
         "sendTo": "={{ $json.appr.approver_email }}",
         "subject": "={{ ($json.skonto_priority ? '[PRIORITY – Skonto until ' + String($json.inv.skonto_deadline).slice(8, 10) + '.' + String($json.inv.skonto_deadline).slice(5, 7) + '.] ' : '') + 'Reminder: approve invoice ' + ($json.inv.invoice_number || $json.appr.invoice_id) + ' – ' + $json.inv.supplier_name }}",
-        "message": "={{ (() => { const a = $json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const facts = '<p><b>' + esc(a.inv.supplier_name) + '</b>, invoice ' + esc(a.inv.invoice_number) + ', ' + Number(a.inv.gross_amount).toFixed(2) + ' ' + esc(a.inv.currency || 'EUR') + ', cost centre ' + esc(a.inv.cost_centre) + (a.inv.skonto_deadline ? ', Skonto until ' + esc(a.inv.skonto_deadline) : '') + '.</p>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px\"><p>Reminder: this invoice has been waiting for your approval (level ' + a.appr.level + ') since ' + String(a.appr.requested_at).slice(0, 16).replace('T', ' ') + '.</p>' + facts + '<p><a href=\"' + a.link + '\" style=\"display:inline-block;padding:12px 28px;margin:0 8px 8px 0;background:#1e7d32;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">Approve</a><a href=\"' + a.reject_link + '\" style=\"display:inline-block;padding:12px 28px;background:#c62828;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">Reject</a></p></div>'; })() }}",
+        "message": "={{ (() => { const a = $json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const facts = '<p><b>' + esc(a.inv.supplier_name) + '</b>, invoice ' + esc(a.inv.invoice_number) + ', ' + Number(a.inv.gross_amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + esc(a.inv.currency || 'EUR') + ', cost centre ' + esc(a.inv.cost_centre) + (a.inv.skonto_deadline ? ', Skonto until ' + esc(a.inv.skonto_deadline) : '') + '.</p>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px\"><p>Reminder: this invoice has been waiting for your approval (level ' + a.appr.level + ') since ' + String(a.appr.requested_at).slice(0, 16).replace('T', ' ') + '.</p>' + facts + '<p><a href=\"' + a.link + '\" style=\"display:inline-block;padding:12px 28px;margin:0 8px 8px 0;background:#1e7d32;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">Approve</a><a href=\"' + a.reject_link + '\" style=\"display:inline-block;padding:12px 28px;background:#c62828;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">Reject</a></p></div>'; })() }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "type": "n8n-nodes-base.gmail",
@@ -676,9 +677,10 @@
       "parameters": {
         "sendTo": "={{ $json.escalate_to }}",
         "subject": "={{ 'Escalation: invoice ' + ($json.inv.invoice_number || $json.appr.invoice_id) + ' waits for ' + $json.appr.approver_email }}",
-        "message": "={{ (() => { const a = $json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const facts = '<p><b>' + esc(a.inv.supplier_name) + '</b>, invoice ' + esc(a.inv.invoice_number) + ', ' + Number(a.inv.gross_amount).toFixed(2) + ' ' + esc(a.inv.currency || 'EUR') + ', cost centre ' + esc(a.inv.cost_centre) + (a.inv.skonto_deadline ? ', Skonto until ' + esc(a.inv.skonto_deadline) : '') + '.</p>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px\"><p>For your information: this invoice has been waiting ' + a.age_working_days + ' working days for approval (level ' + a.appr.level + ', ' + esc(a.appr.approver_role) + ') by <b>' + esc(a.appr.approver_email) + '</b>. A reminder was sent.</p>' + facts + '<p>The approval stays with ' + esc(a.appr.approver_email) + '. Please follow up with them.</p></div>'; })() }}",
+        "message": "={{ (() => { const a = $json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const facts = '<p><b>' + esc(a.inv.supplier_name) + '</b>, invoice ' + esc(a.inv.invoice_number) + ', ' + Number(a.inv.gross_amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + esc(a.inv.currency || 'EUR') + ', cost centre ' + esc(a.inv.cost_centre) + (a.inv.skonto_deadline ? ', Skonto until ' + esc(a.inv.skonto_deadline) : '') + '.</p>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px\"><p>For your information: this invoice has been waiting ' + a.age_working_days + ' working days for approval (level ' + a.appr.level + ', ' + esc(a.appr.approver_role) + ') by <b>' + esc(a.appr.approver_email) + '</b>. A reminder was sent.</p>' + facts + '<p>The approval stays with ' + esc(a.appr.approver_email) + '. Please follow up with them.</p></div>'; })() }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "type": "n8n-nodes-base.gmail",
@@ -1243,8 +1245,8 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "e0f39dc1-4840-4eb2-8879-6df495bb10a4",
-  "meta": null,
+  "versionId": "1fdb5cd9-d1a2-448f-bd7e-bd594d3de6a9",
+  "meta": {},
   "id": "QeHIMFSmjpgk84wN",
   "tags": []
 }

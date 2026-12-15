@@ -1036,13 +1036,13 @@
             {
               "id": "159fec83-e9b6-46de-8fb6-e28ee93261a9",
               "name": "subject",
-              "value": "={{ ($('Choose approver').first().json.priority ? '[PRIORITY – Skonto until ' + String($('Choose approver').first().json.inv.skonto_deadline).slice(8, 10) + '.' + String($('Choose approver').first().json.inv.skonto_deadline).slice(5, 7) + '.] ' : '') + 'Approve invoice ' + ($('Choose approver').first().json.inv.invoice_number || $('Choose approver').first().json.inv.invoice_id) + ' – ' + $('Choose approver').first().json.inv.supplier_name + ', ' + Number($('Choose approver').first().json.inv.gross_amount).toFixed(2) + ' ' + ($('Choose approver').first().json.inv.currency || 'EUR') }}",
+              "value": "={{ ($('Choose approver').first().json.priority ? '[PRIORITY – Skonto until ' + String($('Choose approver').first().json.inv.skonto_deadline).slice(8, 10) + '.' + String($('Choose approver').first().json.inv.skonto_deadline).slice(5, 7) + '.] ' : '') + 'Approve invoice ' + ($('Choose approver').first().json.inv.invoice_number || $('Choose approver').first().json.inv.invoice_id) + ' – ' + $('Choose approver').first().json.inv.supplier_name + ', ' + Number($('Choose approver').first().json.inv.gross_amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + ($('Choose approver').first().json.inv.currency || 'EUR') }}",
               "type": "string"
             },
             {
               "id": "e1f7fa0e-e0e1-420b-813c-20c63c60d3cb",
               "name": "html",
-              "value": "={{ (() => { const s = $('Choose approver').first().json; const i = s.inv; const id = $('Generate approval ID').first().json.approval_id; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const base = String(s.cfg.n8n_base_url || 'http://localhost:5678').replace(/\\/$/, ''); const money = v => v === '' || v === undefined || v === null ? '' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (i.currency || 'EUR'); const de = d => d ? String(d).slice(8, 10) + '.' + String(d).slice(5, 7) + '.' + String(d).slice(0, 4) : ''; const row = (k, v) => v ? '<tr><td style=\"padding:4px 12px 4px 0;color:#555\">' + k + '</td><td style=\"padding:4px 0\"><b>' + v + '</b></td></tr>' : ''; const btn = (label, path, color) => '<a href=\"' + base + '/form/' + path + '?approval_id=' + id + '\" style=\"display:inline-block;padding:12px 28px;margin:0 8px 8px 0;background:' + color + ';color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">' + label + '</a>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px;max-width:560px\">' + (s.priority ? '<p style=\"background:#fff4d6;padding:8px 12px;border-radius:4px\"><b>Skonto:</b> pay by ' + de(i.skonto_deadline) + ' to save ' + money(i.skonto_amount) + '.</p>' : '') + '<p>Hello ' + esc(s.approver_name) + ',</p><p>please approve this invoice (level ' + s.level + ' of ' + s.required + ').</p><table style=\"border-collapse:collapse;font-size:15px\">' + row('Supplier', esc(i.supplier_name)) + row('Invoice number', esc(i.invoice_number)) + row('Gross amount', money(i.gross_amount)) + row('Cost centre', esc(i.cost_centre)) + row('Due date', de(i.due_date)) + row('Skonto deadline', de(i.skonto_deadline)) + '</table>' + (i.drive_file_url ? '<p><a href=\"' + i.drive_file_url + '\">Open the invoice file</a></p>' : '') + '<p style=\"margin-top:20px\">' + btn('Approve', 'finops-approve', '#1e7d32') + btn('Reject', 'finops-reject', '#c62828') + '</p>' + '<p style=\"color:#777;font-size:12px\">Each button opens a short confirmation page. Rejecting asks for a reason. Invoice ID ' + esc(i.invoice_id) + ', approval ' + id + '.</p></div>'; })() }}",
+              "value": "={{ (() => { const s = $('Choose approver').first().json; const i = s.inv; const id = $('Generate approval ID').first().json.approval_id; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); const base = String(s.cfg.n8n_base_url || 'http://localhost:5678').replace(/\\/$/, ''); const money = v => v === '' || v === undefined || v === null ? '' : Number(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (i.currency || 'EUR'); const de = d => d ? String(d).slice(8, 10) + '.' + String(d).slice(5, 7) + '.' + String(d).slice(0, 4) : ''; const row = (k, v) => v ? '<tr><td style=\"padding:4px 12px 4px 0;color:#555\">' + k + '</td><td style=\"padding:4px 0\"><b>' + v + '</b></td></tr>' : ''; const btn = (label, path, color) => '<a href=\"' + base + '/form/' + path + '?approval_id=' + id + '\" style=\"display:inline-block;padding:12px 28px;margin:0 8px 8px 0;background:' + color + ';color:#fff;text-decoration:none;border-radius:6px;font-weight:bold\">' + label + '</a>'; return '<div style=\"font-family:Arial,sans-serif;font-size:15px;max-width:560px\">' + (s.priority ? '<p style=\"background:#fff4d6;padding:8px 12px;border-radius:4px\"><b>Skonto:</b> pay by ' + de(i.skonto_deadline) + ' to save ' + money(i.skonto_amount) + '.</p>' : '') + '<p>Hello ' + esc(s.approver_name) + ',</p><p>please approve this invoice (level ' + s.level + ' of ' + s.required + ').</p><table style=\"border-collapse:collapse;font-size:15px\">' + row('Supplier', esc(i.supplier_name)) + row('Invoice number', esc(i.invoice_number)) + row('Gross amount', money(i.gross_amount)) + row('Cost centre', esc(i.cost_centre)) + row('Due date', de(i.due_date)) + row('Skonto deadline', de(i.skonto_deadline)) + '</table>' + (i.drive_file_url ? '<p><a href=\"' + i.drive_file_url + '\">Open the invoice file</a></p>' : '') + '<p style=\"margin-top:20px\">' + btn('Approve', 'finops-approve', '#1e7d32') + btn('Reject', 'finops-reject', '#c62828') + '</p>' + '<p style=\"color:#777;font-size:12px\">Each button opens a short confirmation page. Rejecting asks for a reason. Invoice ID ' + esc(i.invoice_id) + ', approval ' + id + '.</p></div>'; })() }}",
               "type": "string"
             }
           ]
@@ -1064,7 +1064,8 @@
         "subject": "={{ $json.subject }}",
         "message": "={{ $json.html }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "type": "n8n-nodes-base.gmail",
@@ -1284,7 +1285,7 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "6fdd6090-d677-47a9-ac2d-a4bec812a2fb",
+  "versionId": "5aef6b08-c2ae-49d0-b347-a983b955bff4",
   "meta": {},
   "id": "CwTbGYEuKhZrsJ5S",
   "tags": []

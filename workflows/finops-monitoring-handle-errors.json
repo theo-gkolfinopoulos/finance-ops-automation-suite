@@ -552,7 +552,8 @@
         "subject": "={{ $json.subject }}",
         "message": "={{ $json.html }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "webhookId": "3eadd3c3-945f-4868-908d-791be5eca8f8"
@@ -746,7 +747,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "c972a5cc-93fc-4f10-8634-3d0b569047bd",
+  "versionId": "d3244e2d-4846-4bf9-91ce-63ede0e5aad5",
   "meta": {},
   "id": "mFscTLWNPTfkqgRX",
   "tags": []

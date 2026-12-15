@@ -1825,7 +1825,8 @@
         "subject": "={{ 'Correction needed: invoice ' + ($('Set reject values').first().json.inv.invoice_number || $('Set reject values').first().json.inv.file_name) + ' – Sonnenkiez GmbH' }}",
         "message": "={{ (() => { const s = $('Set reject values').first().json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); return '<div style=\"font-family:Arial,sans-serif;font-size:14px\"><p>Dear ' + esc(s.inv.supplier_name || 'supplier') + ',</p><p>we cannot process your invoice <b>' + esc(s.inv.invoice_number || s.inv.file_name) + '</b> dated ' + esc(s.inv.invoice_date) + ' in its current form. Please send a corrected invoice.</p><p><b>What needs to be corrected</b></p><ul>' + String(s.inv.reason_details || s.inv.reason_codes).split(' | ').filter(r => !r.startsWith('REJECTED') && !r.startsWith('RELEASED')).map(r => '<li>' + esc(r) + '</li>').join('') + '</ul><p>' + esc(s.justification) + '</p><p>Kind regards,<br>Accounts Payable, Sonnenkiez GmbH</p></div>'; })() }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "type": "n8n-nodes-base.gmail",
@@ -2252,7 +2253,7 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "98b9d649-bc2c-4381-97b2-63cdce82fff9",
+  "versionId": "e09954d3-43a1-49de-8eab-9a8466b357df",
   "meta": {},
   "id": "1RNoPEskLfz7CNW7",
   "tags": []

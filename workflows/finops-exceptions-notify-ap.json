@@ -416,13 +416,13 @@
             {
               "id": "8968c61b-8412-475b-94f5-341bf72c5cfe",
               "name": "subject",
-              "value": "={{ (i => '[AP exception] ' + (i.supplier_name || i.file_name) + ' – ' + (i.invoice_number || i.invoice_id) + ' – ' + (i.gross_amount === '' || i.gross_amount === undefined ? 'amount unknown' : Number(i.gross_amount).toFixed(2) + ' ' + (i.currency || '')) + ' – ' + i.reason_codes)($('Get invoice record').first().json) }}",
+              "value": "={{ (i => '[AP exception] ' + (i.supplier_name || i.file_name) + ' – ' + (i.invoice_number || i.invoice_id) + ' – ' + (i.gross_amount === '' || i.gross_amount === undefined ? 'amount unknown' : Number(i.gross_amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (i.currency || '')) + ' – ' + i.reason_codes)($('Get invoice record').first().json) }}",
               "type": "string"
             },
             {
               "id": "ffa903ed-709d-43ca-92e0-d8c82baacd12",
               "name": "html",
-              "value": "={{ (() => { const i = $('Get invoice record').first().json; const c = Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])); const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); const row = (k, v) => '<tr><td style=\"padding:4px 12px 4px 0;color:#555\">' + k + '</td><td style=\"padding:4px 0\"><b>' + esc(v || '–') + '</b></td></tr>'; const reasons = String(i.reason_details || i.reason_codes).split(' | ').map(r => { const p = r.indexOf(':'); return '<li style=\"margin-bottom:6px\"><b>' + esc(p > 0 ? r.slice(0, p) : r) + '</b>' + esc(p > 0 ? r.slice(p) : '') + '</li>'; }).join(''); const amount = i.gross_amount === '' || i.gross_amount === undefined ? '' : Number(i.gross_amount).toFixed(2) + ' ' + (i.currency || ''); const form = String(c.correction_form_url || 'http://localhost:5678/form/finops-correct-invoice') + '?' + ['invoice_id', 'reason_codes', 'supplier_name', 'supplier_vat_id', 'invoice_number', 'invoice_date', 'currency', 'net_amount', 'vat_amount', 'gross_amount', 'iban', 'due_date', 'cost_centre'].map(k => k + '=' + encodeURIComponent(i[k] ?? '')).join('&'); return '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">' + '<p>Hello Sabine,</p><p>This invoice needs a decision before it can go to approval.</p>' + '<table style=\"border-collapse:collapse\">' + row('Supplier', i.supplier_name) + row('Invoice number', i.invoice_number) + row('Invoice date', i.invoice_date) + row('Gross amount', amount) + row('Due date', i.due_date) + row('File', i.file_name) + row('Invoice ID', i.invoice_id) + '</table>' + '<p style=\"margin-top:16px\"><b>Reasons</b></p><ul>' + reasons + '</ul>' + '<p><a href=\"' + esc(i.drive_file_url) + '\">Open the invoice file</a> &nbsp;|&nbsp; <a href=\"' + esc(form) + '\">Correct and release, or reject</a></p>' + '<p style=\"color:#888;font-size:12px\">Sent automatically by FinOps – Exceptions – Notify AP. One email per invoice and set of reasons.</p></div>'; })() }}",
+              "value": "={{ (() => { const i = $('Get invoice record').first().json; const c = Object.fromEntries($('Get config').all().map(r => [r.json.key, r.json.value])); const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); const row = (k, v) => '<tr><td style=\"padding:4px 12px 4px 0;color:#555\">' + k + '</td><td style=\"padding:4px 0\"><b>' + esc(v || '–') + '</b></td></tr>'; const reasons = String(i.reason_details || i.reason_codes).split(' | ').map(r => { const p = r.indexOf(':'); return '<li style=\"margin-bottom:6px\"><b>' + esc(p > 0 ? r.slice(0, p) : r) + '</b>' + esc(p > 0 ? r.slice(p) : '') + '</li>'; }).join(''); const amount = i.gross_amount === '' || i.gross_amount === undefined ? '' : Number(i.gross_amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (i.currency || ''); const form = String(c.correction_form_url || 'http://localhost:5678/form/finops-correct-invoice') + '?' + ['invoice_id', 'reason_codes', 'supplier_name', 'supplier_vat_id', 'invoice_number', 'invoice_date', 'currency', 'net_amount', 'vat_amount', 'gross_amount', 'iban', 'due_date', 'cost_centre'].map(k => k + '=' + encodeURIComponent(i[k] ?? '')).join('&'); return '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">' + '<p>Hello Sabine,</p><p>This invoice needs a decision before it can go to approval.</p>' + '<table style=\"border-collapse:collapse\">' + row('Supplier', i.supplier_name) + row('Invoice number', i.invoice_number) + row('Invoice date', i.invoice_date) + row('Gross amount', amount) + row('Due date', i.due_date) + row('File', i.file_name) + row('Invoice ID', i.invoice_id) + '</table>' + '<p style=\"margin-top:16px\"><b>Reasons</b></p><ul>' + reasons + '</ul>' + '<p><a href=\"' + esc(i.drive_file_url) + '\">Open the invoice file</a> &nbsp;|&nbsp; <a href=\"' + esc(form) + '\">Correct and release, or reject</a></p>' + '<p style=\"color:#888;font-size:12px\">Sent automatically by FinOps – Exceptions – Notify AP. One email per invoice and set of reasons.</p></div>'; })() }}",
               "type": "string"
             },
             {
@@ -456,7 +456,8 @@
         "subject": "={{ $json.subject }}",
         "message": "={{ $json.html }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "type": "n8n-nodes-base.gmail",
@@ -649,7 +650,7 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "8d039399-1390-47b9-940e-01839d34bb93",
+  "versionId": "bb6d785d-acf8-44cf-8a3c-7add13a9672d",
   "meta": {},
   "id": "Z2OLKqhOZAhyg47r",
   "tags": []

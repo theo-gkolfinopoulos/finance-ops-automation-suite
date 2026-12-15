@@ -1325,9 +1325,10 @@
       "parameters": {
         "sendTo": "={{ $('Prepare decision').first().json.cfg.ap_team_email }}",
         "subject": "={{ 'Rejected by approver: invoice ' + ($('Prepare decision').first().json.inv.invoice_number || $('Prepare decision').first().json.inv.invoice_id) + ' – ' + $('Prepare decision').first().json.inv.supplier_name }}",
-        "message": "={{ (() => { const d = $('Prepare decision').first().json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); return '<div style=\"font-family:Arial,sans-serif;font-size:14px\"><p>Invoice <b>' + esc(d.inv.invoice_number) + '</b> from <b>' + esc(d.inv.supplier_name) + '</b> (' + Number(d.inv.gross_amount).toFixed(2) + ' ' + esc(d.inv.currency || 'EUR') + ') was <b>rejected</b> at approval level ' + d.level + ' by ' + esc(d.appr.approver_email) + '.</p><p><b>Reason:</b> ' + esc(d.comment) + '</p><p>Status is now REJECTED. Please inform the supplier if needed. Invoice ID ' + esc(d.inv.invoice_id) + '.</p></div>'; })() }}",
+        "message": "={{ (() => { const d = $('Prepare decision').first().json; const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); return '<div style=\"font-family:Arial,sans-serif;font-size:14px\"><p>Invoice <b>' + esc(d.inv.invoice_number) + '</b> from <b>' + esc(d.inv.supplier_name) + '</b> (' + Number(d.inv.gross_amount).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + esc(d.inv.currency || 'EUR') + ') was <b>rejected</b> at approval level ' + d.level + ' by ' + esc(d.appr.approver_email) + '.</p><p><b>Reason:</b> ' + esc(d.comment) + '</p><p>Status is now REJECTED. Please inform the supplier if needed. Invoice ID ' + esc(d.inv.invoice_id) + '.</p></div>'; })() }}",
         "options": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "senderName": "Sonnenkiez Finance Automation"
         }
       },
       "type": "n8n-nodes-base.gmail",
@@ -2512,7 +2513,7 @@
     "binaryMode": "separate",
     "errorWorkflow": "mFscTLWNPTfkqgRX"
   },
-  "versionId": "97f73b37-6fc2-40e9-beca-ed4ee5f3c423",
+  "versionId": "01220bee-2bf6-4724-8988-704a2485d2af",
   "meta": {},
   "id": "cBdpY7KM1PEM5JFf",
   "tags": []
