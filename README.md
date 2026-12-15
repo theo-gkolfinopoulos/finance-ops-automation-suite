@@ -18,6 +18,8 @@ A Telegram assistant answers questions over the data. Error handling, a watchdog
 >
 > Live dashboard and case study: links added at publication.
 
+**Kurzfassung auf Deutsch.** Dieses Projekt automatisiert die Eingangsrechnungen eines fiktiven Berliner Unternehmens, passend zur E-Rechnungspflicht (XRechnung, EN 16931). Rechnungen kommen per E-Mail an, werden ausgelesen, nach 14 Regeln geprüft und zur Freigabe geschickt. Problemfälle gehen mit einer klaren Begründung an die Buchhaltung. In einem Test mit 98 E-Mails wurden alle Rechnungen richtig zugeordnet. Die Analyse habe ich mit KI erstellt und die Lösung mit einem KI-Agenten gebaut; die Entscheidungen und die Prüfung lagen bei mir.
+
 ## See it in action
 
 Recorded on the running system with synthetic data. Each clip loops in about 10–17 seconds.
