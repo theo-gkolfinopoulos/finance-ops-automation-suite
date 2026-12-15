@@ -16,7 +16,7 @@ A Telegram assistant answers questions over the data. Error handling, a watchdog
 > - **Measured:** 99/99 invoices routed correctly, 75 % straight-through, 99.4 % PDF key-field accuracy, median 27 s, €0 AI cost.
 > - **Where to look:** [See it in action](#see-it-in-action) (five 15-second clips) · [Under the hood](#under-the-hood-the-workflows-in-n8n) (the workflows in n8n) · [Results](#results-measured-not-estimated) · [Decisions log](docs/decisions-log.md) · [How this was built](#how-this-was-built) (AI-assisted business analysis and delivery)
 >
-> Live dashboard and case study: links added at publication.
+> **Live:** [dashboard](https://datastudio.google.com/reporting/fbc3b9cd-89b6-4311-baec-1e9f132dc33c) (synthetic data) · [case study on Notion](https://mature-zenith-26f.notion.site/Automating-accounts-payable-for-Germany-s-e-invoicing-mandate-430bd00b801e80c48aebda6cfb8f6a6e)
 
 **Kurzfassung auf Deutsch.** Dieses Projekt automatisiert die Eingangsrechnungen eines fiktiven Berliner Unternehmens, passend zur E-Rechnungspflicht (XRechnung, EN 16931). Rechnungen kommen per E-Mail an, werden ausgelesen, nach 14 Regeln geprüft und zur Freigabe geschickt. Problemfälle gehen mit einer klaren Begründung an die Buchhaltung. In einem Test mit 98 E-Mails wurden alle Rechnungen richtig zugeordnet. Die Analyse habe ich mit KI erstellt und die Lösung mit einem KI-Agenten gebaut; die Entscheidungen und die Prüfung lagen bei mir.
 
