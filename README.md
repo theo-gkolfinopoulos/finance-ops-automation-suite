@@ -11,7 +11,36 @@ An invoice arrives by email. It is parsed, validated and routed with no manual s
 
 A Telegram assistant answers questions over the data. Error handling, a watchdog, a weekly KPI email and a dashboard cover operations.
 
-> Dashboard and demo video: links added at publication (Week 8).
+> Live dashboard and case study: links added at publication.
+
+## See it in action
+
+Recorded on the running system with synthetic data. Each clip loops in about 10–17 seconds.
+
+### 1. An invoice arrives and is processed end to end
+Email → capture → Gemini extraction → 14 rules → approval request, in about a minute, with no manual step.
+
+![Invoice intake](docs/media/01-intake.gif)
+
+### 2. An exception goes to AP and is resolved with a justification
+The IBAN fails the check digits and differs from the supplier master data. AP corrects it in a pre-filled form, and every change lands in the audit log.
+
+![Exception handling](docs/media/02-exception.gif)
+
+### 3. The budget owner approves from the email
+Amount-based routing (below €10,000: one level). One click, an optional comment, and the invoice is ready for payment.
+
+![Approval](docs/media/03-approval.gif)
+
+### 4. The Head of Finance asks the Telegram assistant
+Answers come from the live data through read-only tools. Asked to approve an invoice, the assistant refuses.
+
+![Telegram assistant](docs/media/04-telegram.gif)
+
+### 5. The dashboard shows where invoices wait, and why
+Data Studio on top of the same Google Sheets.
+
+![Dashboard](docs/media/05-dashboard.gif)
 
 ## Results (measured, not estimated)
 
@@ -89,14 +118,14 @@ Every step writes its status change to the register and the append-only audit lo
 | # | Module | Workflows | What it does | Key decisions |
 |---|---|---|---|---|
 | 1 | **Intake** | `Capture invoices`, `Parse invoice`, `Validate invoice` | Gmail trigger, file hash and duplicate check, Drive storage, format detection, UBL parsing, Gemini extraction with a response schema, 14 rules (totals, VAT cases §13b / §19 / intra-EU, mandatory fields, IBAN mod-97, duplicates, approval tiers) | D-09, D-31, D-46…D-57, D-63 |
-| 2 | **Exceptions and approvals** | `Notify AP`, `Correct invoice`, `Request approval`, `Record decision`, `Remind and escalate` | One email per exception with all reasons and a pre-filled correction form. 1–3 approval levels by amount, Approve / Reject forms, reminders, escalation, Skonto priority | D-59, D-61, D-64, D-65 |
+| 2 | **Exceptions and approvals** | `Notify AP`, `Correct invoice`, `Request approval`, `Record decision`, `Remind and escalate` | One email per exception with all reasons and a pre-filled correction form. 1–3 approval levels by amount, Approve / Reject forms, reminders, escalation, Skonto priority | D-59, D-61, D-64, D-65, D-77 |
 | 3 | **Supplier validation** | `Check VAT ID (VIES)` | New suppliers are checked against the EU VIES REST API (test service for synthetic IDs) and the result is logged | D-15, D-62 |
 | 4 | **Finance assistant** | `Answer Telegram questions` | AI agent (Gemini) with read-only Sheets tools: open invoices, exceptions, single invoice status, totals. Sender allowlist | D-22, D-72 |
 | 5 | **Monitoring** | `Handle errors`, `Watchdog stuck invoices`, `Weekly KPI report` | Central error workflow (finds the affected invoice, sets `ERROR`, alerts), hourly watchdog for silent stalls, Monday KPI email | D-67, D-68, D-69 |
 | 6 | **Dashboard** | Data Studio (Looker Studio) | KPIs, status mix, exceptions by reason, approvals, audit events, live on the sheets | D-70 |
 | 7 | **Evaluation** | `Tool – Send test invoices`, generator | 98 synthetic emails with ground truth, paced sending, field-level scoring | D-35, D-73 |
 
-All workflows are in [workflows/](workflows/), named `FinOps – <Module> – <Purpose>` (D-40), with sticky notes that explain each section. The decisions behind every choice, with the alternatives considered, are in the [decisions log](docs/decisions-log.md) (75 entries).
+All workflows are in [workflows/](workflows/), named `FinOps – <Module> – <Purpose>` (D-40), with sticky notes that explain each section. The decisions behind every choice, with the alternatives considered, are in the [decisions log](docs/decisions-log.md) (79 entries).
 
 ## Tech stack (all free, nothing time-limited)
 
@@ -117,7 +146,7 @@ All workflows are in [workflows/](workflows/), named `FinOps – <Module> – <P
    - `N8N_ENCRYPTION_KEY`: any long random string.
    - Your own ngrok auth token and static domain.
 2. `docker compose up -d`, then open `http://localhost:5678`.
-3. Create a Google Sheet with the tabs from [09 Data model](docs/ba/09-data-model.md). Load `test-data/suppliers_seed.csv` into `suppliers`, and fill `cost_centres` and `config`.
+3. Create a Google Sheet with the tabs from [09 Data model](docs/ba/09-data-model.md). Load `test-data/suppliers_seed.csv` into `suppliers`, and fill `cost_centres` and `config`. Set `n8n_base_url` and `correction_form_url` in `config` to your tunnel domain, so that the links in the emails work outside the laptop (D-77).
 4. Import the workflows from `workflows/`. In each one, select your own credentials, sheet and Drive folder:
    - Gmail, Drive, Sheets
    - Gemini API key
@@ -142,8 +171,9 @@ The exported JSON contains no secrets, only credential names and the IDs of the 
   - The link is the only credential.
   - One person could hold two levels.
   - Working days ignore public holidays (D-64, D-65).
+- **Form confirmation pages.** On the free ngrok plan, the page after "Confirm approval" or "Submit decision" keeps loading: its status check is answered by ngrok's browser warning. The decision itself is saved and logged (D-78).
 - **Errors.** Retries are fixed (3 × 2 s), not exponential. An invoice in `ERROR` needs a manual status reset before retry. A Sheets quota error can also hit the error workflow (D-67, D-75).
-- **Assistant.** Totals are still added up by the model, it takes 20–40 s per answer, and it reads the whole sheet (D-72).
+- **Assistant.** Totals are still added up by the model, it takes 20–50 s per answer, and it reads the whole sheet. A Gemini overload (HTTP 503) gives the user a short apology and an ops alert, not an answer (D-72).
 - **Not yet done.** The test XRechnung files are not validated with the KoSIT validator, and there is no multi-rate XRechnung in the test data.
 
 ## v2 roadmap
@@ -155,12 +185,14 @@ The exported JSON contains no secrets, only credential names and the IDs of the 
 5. Assistant: an aggregation tool so that totals are calculated by the workflow (D-22 fully), plus query tools on a database.
 6. KPI history (weekly snapshots) for trends on the dashboard.
 7. Evaluation with a second model and with real-looking scanned layouts.
+8. A tunnel without a browser warning page (Cloudflare Tunnel on an own domain, or a paid ngrok plan), so that form confirmation pages load (D-78).
 
 ## Repository
 
 ```
 docs/                   decisions log, evaluation results
 docs/ba/                business analysis pack 01–09 and BPMN diagrams
+docs/media/             demo GIFs used in this README
 workflows/              exported n8n workflows (no credentials)
 test-data/              synthetic invoices, ground truth, email plan, generator
 ngrok/                  tunnel traffic policy
